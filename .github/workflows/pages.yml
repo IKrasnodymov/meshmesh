@@ -29,6 +29,7 @@ jobs:
           python tools/i18n.py check
           python tools/networks.py check
           node tools/chess/i18n_check.cjs
+          node tools/contact_check.cjs
           npm ci --prefix tools
           node tools/web_i18n.cjs check
 

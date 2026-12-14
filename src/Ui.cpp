@@ -58,7 +58,7 @@ struct ComposerDraft{uint64_t recipient=0;String text;uint32_t touched=0;} draft
 struct ReadMark{uint64_t id;uint32_t at;} marks[65];unsigned markCount=0;
 DynamicJsonDocument library(8192);
 uint64_t conversations[65];unsigned conversationCount=1;
-unsigned nodeOrder[24],nodeTotal=0;
+unsigned nodeOrder[MAX_CONTACTS],nodeTotal=0;
 
 // Palette: neutral dark surfaces, colour reserved for focus and state.
 constexpr uint16_t rgb(uint32_t v){return ((v>>8)&0xf800)|((v>>5)&0x07e0)|((v>>3)&0x1f);}

@@ -325,7 +325,7 @@ unsigned diceContacts(uint64_t* out,unsigned most){unsigned n=0;for(unsigned i=0
 void drawDiceSend(){
  auto& d=g();panel(8,48,304,168,cardHi,10);d.drawRoundRect(8,48,304,168,10,line);
  text(18,64,fit(t("Send the sheet: ","Отправить лист: ")+dicer.heroName(dicer.s.character),284,bold),ink,bold);
- uint64_t ids[24];unsigned n=diceContacts(ids,24);
+ uint64_t ids[MAX_CONTACTS];unsigned n=diceContacts(ids,MAX_CONTACTS);
  if(!n){textCenter(160,130,t("No chat contacts yet","Пока нет контактов-собеседников"),dim);return;}
  diceSel=constrain(diceSel,0,int(n)-1);int first=max(0,min(diceSel-2,int(n)-5));
  for(int i=first;i<int(n)&&i<first+5;i++){int y=72+(i-first)*24;bool focus=i==diceSel;const Peer* p=meshRadio.findContact(ids[i]);
@@ -482,7 +482,7 @@ bool diceTemplateKey(int key){
  return true;
 }
 bool diceSendKey(int key){
- uint64_t ids[24];int n=diceContacts(ids,24);
+ uint64_t ids[MAX_CONTACTS];int n=diceContacts(ids,MAX_CONTACTS);
  if(key==KeyBack){diceSheet=DiceHeroes;diceSel=dicer.s.character;return true;}
  if(!n)return true;
  if(key==KeyUp||key==KeyDown){diceSel=(diceSel+(key==KeyUp?n-1:1))%n;return true;}

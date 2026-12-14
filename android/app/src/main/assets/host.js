@@ -33,8 +33,8 @@ window.MeshHost={
  toast(text,tone){notify(text,tone||'accent')},
  // A scanned QR code or a meshcore:// link: the page asks to join the channel once a board is connected.
  channelLink(text){text=String(text||'').trim();
-  if(!/^meshcore:\/\/channel\/add\?/i.test(text)){notify(L('Это не ссылка на канал MeshCore'),'warn');return}
-  H.link=text;if(H.inApp)openLink();else notify(L('Подключитесь к устройству, чтобы добавить канал'),'accent')},
+  if(!/^meshcore:\/\/(?:channel|contact)\/add\?/i.test(text)){notify(L('Неверная ссылка MeshCore'),'warn');return}
+  H.link=text;if(H.inApp)openLink();else notify(L('Подключитесь к устройству'),'accent')},
  go(target){if(H.inApp)go(target)},
  // Updates of the app (MainActivity → Updater): a card on the connection screen and on «Подключения».
  update(u){const was=H.upd.state;H.upd=u||{state:'idle'};const st=H.upd.state;

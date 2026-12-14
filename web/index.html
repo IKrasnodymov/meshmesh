@@ -116,6 +116,8 @@ progress{width:100%;height:10px;accent-color:var(--accent)}.two{display:grid;gri
 .foot{text-align:center;color:var(--faint);font-size:12px;margin-top:24px}
 body[data-route=chat] .wrap{padding-bottom:0}#p-chat{display:flex;flex-direction:column;min-height:calc(100vh - 56px)}#p-chat .messages{flex:1}.mapctl .btn{white-space:nowrap;padding:10px 8px}
 .inv{display:flex;align-items:center;gap:8px;margin:4px 0 2px}.inv b{flex:1;min-width:0;font-size:14px}.inv .btn{min-height:32px;padding:5px 12px}.bubble .mono{display:block;font-size:10px;color:var(--faint)}
+#contactFlags label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+#contactFlags input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
 .qrbox{background:#fff;border-radius:8px;width:min(100%,280px);margin:0 auto 10px}.qrbox svg{display:block;width:100%}.tabs.five button{padding:9px 2px;font-size:13px}
 .pink{color:#f472b6}
 .petgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:12px;align-items:start}
@@ -278,7 +280,14 @@ body[data-route=chat] .wrap{padding-bottom:0}#p-chat{display:flex;flex-direction
 <section class="page" id="p-chinfo" hidden><div id="chanCard"></div></section>
 <section class="page" id="p-msg" hidden><div id="msgCard"></div></section>
 
-<section class="page" id="p-nodes" hidden><div class="btns"><button class="btn" data-cmd="hello"><svg class="ic acc"><use href="#i-radio"/></svg>Объявить узел</button><button class="btn" data-cmd="position"><svg class="ic ok"><use href="#i-pin"/></svg>Передать позицию</button></div><h3>Узлы сети</h3><div class="list" id="nodeList"></div></section>
+<section class="page" id="p-nodes" hidden><div class="btns"><button class="btn" data-cmd="hello"><svg class="ic acc"><use href="#i-radio"/></svg>Объявить узел</button><button class="btn" data-cmd="position"><svg class="ic ok"><use href="#i-pin"/></svg>Передать позицию</button></div><details class="more" id="contactImport"><summary>Добавить контакт</summary>
+ <label class="field">Ссылка<textarea class="plain mono" id="contactUrl" rows="3" placeholder="meshcore://contact/add?…" autocapitalize="off" spellcheck="false"></textarea></label>
+ <div class="btns"><button class="btn" id="contactPaste" hidden>Вставить</button><button class="btn" id="contactScan" hidden>Сканировать QR</button></div>
+ <p class="mono" id="contactPreview" style="overflow-wrap:anywhere;white-space:pre-wrap"></p><button class="btn primary save" id="contactSave" disabled>Добавить</button>
+</details>
+<details class="more" id="contactShare"><summary>Мой контакт</summary><div id="contactCard"></div></details>
+<details class="more" id="contactPolicy" hidden><summary>Автодобавление контактов</summary><div id="contactFlags"></div><button class="btn primary save" id="policySave">Сохранить</button></details>
+<h3>Узлы сети <span id="contactCount"></span></h3><div class="list" id="nodeList"></div></section>
 
 <section class="page" id="p-node" hidden><div id="nodeCard"></div></section>
 
@@ -1071,7 +1080,7 @@ function probe(input,out){clearTimeout(probeTimer);const tag=hashtag(input.value
  probeTimer=setTimeout(async()=>{try{const r=await chanDo({action:'probe',hashtag:tag});if(hashtag(input.value)!==tag)return;
   out.innerHTML=`${L`Канал`} <b>${esc(r.name)}</b> ${L`· хеш ${esc(r.hash)}`}`+(r.joined?` · <span class="acc">${L`вы уже в нём`}</span>`:r.opened?` · <span class="ok">${L`в эфире: ${plural(r.opened,'сообщение','сообщения','сообщений')} этого канала`}</span>`:r.samples?L(' · в услышанных пакетах не найден'):'')}catch{}},500)}
 // The Android app passes scanned QR codes and opened meshcore:// links here; before a connection the link waits.
-function openChannelLink(text){const l=parseLink(text);if(!l){notify(L('Ссылка на канал не распознана'),'bad');return false}
+function openChannelLink(text){if(/^meshcore:\/\/contact\/add\?/i.test(text)){offerContact(text);return true}const l=parseLink(text);if(!l){notify(L('Ссылка на канал не распознана'),'bad');return false}
  joinLink={...l,offered:!!(auth&&status.node)};if(joinLink.offered)go('join');else notify(L`Канал «${l.name}» можно будет добавить после подключения`);return true}
 function renderAddCh(){const c=chans||{channels:[],heard:[],max:8},heard=c.heard||[],full=c.channels.length>=c.max;
  for(const b of document.querySelectorAll('[data-chtab]'))b.classList.toggle('on',b.dataset.chtab===chTab);
@@ -1084,7 +1093,7 @@ function renderJoin(){const l=joinLink,c=l&&joinedBy(l);
 const qrSvgs={};
 function qrSvg(text){if(qrSvgs[text])return qrSvgs[text];const q=qrCode(text);if(!q)return'';let d='';
  for(let y=0;y<q.n;y++)for(let x=0;x<q.n;){let k=0;while(x+k<q.n&&q.m[y*q.n+x+k])k++;if(k){d+=`M${x} ${y}h${k}v1h-${k}z`;x+=k}else x++}
- return qrSvgs[text]=`<svg viewBox="-4 -4 ${q.n+8} ${q.n+8}" shape-rendering="crispEdges" role="img" aria-label="${L('QR-код канала')}"><path d="${d}"/></svg>`}
+ return qrSvgs[text]=`<svg viewBox="-4 -4 ${q.n+8} ${q.n+8}" shape-rendering="crispEdges" role="img" aria-label="${L('QR-код и ссылка')}"><path d="${d}"/></svg>`}
 // The path of a message (/api/messages: path, snr, rssi, heard, echoes): the repeaters by their key hashes,
 // named from the device's contacts; a hash fits several nodes or none (a repeater it has not heard).
 const msgKey=m=>`${m.source}.${m.session}.${m.id}`;
@@ -1117,7 +1126,7 @@ function renderMsg(){const m=history.find(x=>msgKey(x)===param),el=$('msgCard');
  else if(incoming&&hops===0)h+=`<p class="small muted" style="margin:12px 4px">${L`Пакет услышан напрямую от отправителя, без репитеров.`}</p>`;
  if(m.echoes?.length)h+=`<h3>${incoming?L('Другие копии'):L('Слышно от репитеров')}</h3><div class="list hops">${m.echoes.map(e=>hopRow(e.hash,0,snrText(e.snr)).html).join('')}</div>`;
  else if(m.outgoing&&m.route==='flood'&&m.status>=2)h+=`<p class="small muted" style="margin:12px 4px">${L`Устройство пока не слышало, чтобы репитеры повторили это сообщение.`}</p>`;
- h+=`<p class="small faint" style="margin:12px 4px">${(size>1?L`Репитеры определяются по ${size} байтам их ключа среди контактов устройства (до 24 узлов); другие показаны как неизвестные.`:L`Репитеры определяются по первому байту их ключа среди контактов устройства (до 24 узлов); другие показаны как неизвестные.`)}</p>`;
+ h+=`<p class="small faint" style="margin:12px 4px">${(size>1?L`Репитеры определяются по ${size} байтам их ключа среди контактов устройства; другие показаны как неизвестные.`:L`Репитеры определяются по первому байту их ключа среди контактов устройства; другие показаны как неизвестные.`)}</p>`;
  setHtml(el,h)}
 function renderChanInfo(){const c=chan(param),el=$('chanCard');if(!c){setHtml(el,`<div class="empty">${L`${ic('hash')}Канала нет на устройстве`}</div>`);return}
  const pub=c.kind==='public',stage=deleteArmed===c.id+1?1:deleteArmed===c.id+2?2:0,contacts=peers.filter(p=>p.type===1);
@@ -1186,7 +1195,65 @@ function qrCode(text){
 
 // Nodes: most recently heard first, then the node card with its actions.
 function sortedPeers(){return [...peers].sort((a,b)=>a.heard!==b.heard?(a.heard?-1:1):a.heard?a.age_seconds-b.age_seconds:0)}
-function renderNodes(){const list=sortedPeers();
+function parseContactLink(text){
+ try{
+  const raw=text.trim();if(!/^meshcore:\/\/contact\/add\?/i.test(raw)||raw.length>512||/[\r\n#]/.test(raw))return null;
+  const p=new URL(raw).searchParams;
+  if(['name','public_key','type'].some(k=>p.getAll(k).length!==1))return null;
+  const key=p.get('public_key').toLowerCase(),name=p.get('name').trim(),type=p.get('type');
+  if(!/^[a-f0-9]{64}$/.test(key)||/^0{16}/.test(key)||!name||/[\x00-\x1f\x7f\ufffd]/.test(name)||new TextEncoder().encode(name).length>31||!/^[1-4]$/.test(type))return null;
+  return {key,name,type:+type}
+ }catch{return null}
+}
+function previewContact(){
+ const raw=$('contactUrl').value,c=parseContactLink(raw);
+ const known=c&&(c.key===status.public_key?.toLowerCase()||peers.some(p=>p.public_key?.toLowerCase()===c.key));
+ $('contactPreview').textContent=c?[c.name+' · '+typeText(c.type),c.key,known?L('Контакт уже есть'):''].join('\n').trim():raw.trim()?L('Неверный контакт'):'';
+ $('contactSave').disabled=!c||known;return known?null:c
+}
+function offerContact(text){
+ $('contactUrl').value=text;$('contactImport').open=true;previewContact();go('nodes')
+}
+function renderContactTools(){
+ $('contactScan').hidden=!window.MeshNative?.scanQr;
+ $('contactPaste').hidden=!window.MeshNative?.pasteContact&&!navigator.clipboard?.readText;
+ const box=$('contactCard'),key=status.public_key,name=config.name||status.name;
+ $('contactShare').hidden=!key||!name;
+ if(key&&name){
+  const link='meshcore://contact/add?'+new URLSearchParams({name,public_key:key,type:1});
+  if(box.dataset.link!==link){
+   box.dataset.link=link;
+   box.innerHTML=`<div class="qrbox">${qrSvg(link)}</div><p class="mono" style="overflow-wrap:anywhere">${esc(link)}</p><button class="btn save" data-copy="${esc(link)}">${L('Копировать ссылку')}</button>`;
+   if(window.MeshNative?.shareContact||navigator.share){
+    const b=document.createElement('button');b.className='btn primary save';b.textContent=L('Поделиться');
+    b.onclick=()=>window.MeshNative?.shareContact?MeshNative.shareContact(link):navigator.share({text:link}).catch(()=>{});box.append(b)
+   }
+  }
+ }
+ $('contactCount').textContent=status.max_contacts?peers.length+' / '+status.max_contacts:'';
+ const flags=$('contactFlags'),mask=status.autoadd;
+ $('contactPolicy').hidden=!Number.isInteger(mask);
+ if(Number.isInteger(mask)&&flags.dataset.mask!==String(mask)){
+  flags.dataset.mask=mask;
+  flags.innerHTML=[1,2,3,4,0].map(i=>`<label><span>${i?typeText(i):L('Заменять самый старый незащищённый контакт')}</span><input type="checkbox" value="${1<<i}" ${mask&(1<<i)?'checked':''}></label>`).join('')
+ }
+}
+$('contactUrl').oninput=previewContact;
+$('contactScan').onclick=()=>MeshNative.scanQr();
+$('contactPaste').onclick=async()=>{if(window.MeshNative?.pasteContact)return MeshNative.pasteContact();try{offerContact(await navigator.clipboard.readText())}catch{$('contactUrl').focus()}};
+$('contactSave').onclick=async()=>{
+ const c=previewContact();if(!c)return;
+ $('contactSave').disabled=true;
+ try{
+  await bkCommand('contact add '+JSON.stringify(c));
+  $('contactUrl').value='';$('contactImport').open=false;notify(L('Сохранено'),'ok');await refresh()
+ }catch(e){notify(e.message,'bad')}finally{previewContact()}
+};
+$('policySave').onclick=async()=>{
+ const mask=[...$('contactFlags').querySelectorAll('input:checked')].reduce((n,b)=>n|+b.value,0);
+ await run('set autoadd '+mask,L('Сохранено'))
+};
+function renderNodes(){renderContactTools();const list=sortedPeers();
  $('nodeList').innerHTML=list.length?list.map(p=>{const a=age(p),d=distance(p);let detail=typeText(p.type)+' · '+pathText(p);if(p.heard)detail+=` · ${Math.round(p.rssi)} dBm`;detail+=d?' · '+d:p.position?' · GPS':'';
   return `<button class="row" data-go="node/${p.id}">${avatar(p.id,p.name,p.type)}<span class="main"><b>${esc(p.name)}</b><small class="${p.type===1?'':typeClass(p.type)}">${esc(detail)}</small></span><span class="side"><span class="${p.heard&&a<1800?'ok':''}">${p.heard?ago(a):L('сохранён')}</span>${p.heard?bars(snrLevel(p.snr)):''}</span></button>`}).join(''):`<div class="empty">${L`${ic('mesh')}Узлы пока не обнаружены`}<small>${L`«Объявить узел» отправит ваше объявление`}</small></div>`}
 // Repeaters and rooms of the mesh: login, status, CLI and route trace ("remote" USB commands); answers are polled while awaited.
@@ -2359,7 +2426,7 @@ if(typeof window!=='undefined'&&window.addEventListener){
  $('p-addch').oninput=e=>{if(e.target.id==='chTag'||e.target.id==='chTry')probe(e.target,$(e.target.id==='chTag'?'chProbe':'chTryOut'))};
  $('p-addch').onsubmit=e=>{e.preventDefault();const f=e.target.dataset.chform,v=id=>$(id).value.trim();
   if(f==='tag'||f==='air'){const t=v(f==='tag'?'chTag':'chTry');if(hashtag(t))chanAdd({hashtag:t});else notify(L('Хештег: от 1 до 30 байт без пробелов'),'warn')}
-  else if(f==='link'){if(parseLink(v('chLink')))chanAdd({link:v('chLink')});else notify(chanError(Error('ERR link')),'warn')}
+  else if(f==='link'){if(parseContactLink(v('chLink')))offerContact(v('chLink'));else if(parseLink(v('chLink')))chanAdd({link:v('chLink')});else notify(chanError(Error('ERR link')),'warn')}
   else if(f==='key')chanAdd({name:v('chName'),key:v('chKey')});else if(f==='new')chanAdd({create:v('chNew')},true)};
  $('sharePosition').onclick=()=>run('position',L('Позиция передана'));
  $('calibrate').onclick=()=>run(navInfo.calibrating?'calibrate finish':'calibrate start',navInfo.calibrating?L('Калибровка сохранена'):L('Вращайте устройство во все стороны'));

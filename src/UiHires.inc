@@ -171,7 +171,7 @@ void messages(){
 }
 // Nodes: the card of one node, most recently heard first.
 void nodes(){
- unsigned order[24];unsigned n=sortedNodes(order);Peer* p=shownNode();
+ unsigned order[MAX_CONTACTS];unsigned n=sortedNodes(order);Peer* p=shownNode();
  if(!p){empty(IcMesh,t("No nodes heard","Узлы пока не найдены"),t("hold: announce","держите: объявить"));return;}
  avatar(20,42,15,p->id,p->name,p->type);bars(218,37,p->heard?max(1u,snrLevel(p->snr)):0,ColGood);
  text(42,39,fit(p->name,168,bold),ColInk,bold);

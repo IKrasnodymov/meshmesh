@@ -161,6 +161,19 @@ shown, deleted or copied to the device SD (over BLE above 300 KB with a warning)
 `window.phoneMaps` in `host.js` with the `MeshNative.map*` methods; errors come back as `ERR text`.
 The 200 MB cache of SD tiles is separate and may be trimmed; saved areas are not.
 
+## MeshCore contacts
+
+Open **Nodes → Add contact** and paste a link or scan a QR code. Opening a
+`meshcore://contact/add?name=…&public_key=…&type=1` link in a messenger also launches the app.
+Check the name, type and public key with the sender before tapping **Add**. A link alone
+cannot verify identity or radio reachability. **My contact** shows your QR code and lets you
+copy or share the link. It includes your name, public key and node type. Your location and
+private key stay on the device.
+
+Under **Add contacts automatically**, select the node types and choose whether to
+replace old entries. Tap **Save** to store the settings on the board running firmware
+0.34.0 or later. See [commands and details](companion.md).
+
 ## MeshCore channels: QR codes and links
 
 Over BLE the channel list is cached like the nodes and reread after any action or when the number
@@ -172,7 +185,7 @@ of channels in `status` changes. A channel invitation is a link
 - A link from the phone's camera or a messenger opens the app (intent filter `meshcore://channel`).
 
 Both lead to `MeshHost.channelLink(text)` (`assets/host.js`): other text is rejected
-(“Это не ссылка на канал MeshCore”, “not a MeshCore channel link”), a link is passed to the page's
+(“Invalid MeshCore link”), a link is passed to the page's
 `openChannelLink(link)`, which asks for confirmation. While no board is connected, the link waits
 for the connection; a link that launched the app is not repeated when Android recreates the screen.
 

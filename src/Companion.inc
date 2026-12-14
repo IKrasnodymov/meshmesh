@@ -9,7 +9,7 @@ namespace {
 enum:uint8_t {CmdAppStart=1,CmdSendText,CmdSendChannelText,CmdGetContacts,CmdGetTime,CmdSetTime,CmdSendAdvert,CmdSetName,CmdAddContact,
  CmdSyncNext,CmdSetRadio,CmdSetPower,CmdResetPath,CmdSetPosition,CmdRemoveContact,CmdShareContact,CmdExportContact,CmdImportContact,CmdReboot,
  CmdBattery,CmdSetTuning,CmdDeviceQuery,CmdExportKey,CmdImportKey,CmdSendRaw,CmdLogin,CmdStatusReq,CmdHasConnection,CmdLogout,CmdContactByKey,
- CmdGetChannel,CmdSetChannel,CmdSignStart,CmdSignData,CmdSignFinish,CmdTrace,CmdTelemetryReq=39,CmdCustomVars,CmdGetTuning=43,CmdBinaryReq=50,CmdPathDiscovery=52,CmdSetScope=54,CmdControlData,CmdStats,CmdAnonReq,CmdGetAutoAdd=59,CmdSetPathHashMode=61,
+ CmdGetChannel,CmdSetChannel,CmdSignStart,CmdSignData,CmdSignFinish,CmdTrace,CmdTelemetryReq=39,CmdCustomVars,CmdGetTuning=43,CmdBinaryReq=50,CmdPathDiscovery=52,CmdSetScope=54,CmdControlData,CmdStats,CmdAnonReq,CmdSetAutoAdd=58,CmdGetAutoAdd=59,CmdSetPathHashMode=61,
  CmdSetDefaultScope=63,CmdGetDefaultScope};
 enum:uint8_t {RespOk,RespErr,RespContactsStart,RespContact,RespContactsEnd,RespSelfInfo,RespSent,RespContactMsgOld,RespChannelMsgOld,RespTime,
  RespNoMore,RespExport,RespBattery,RespDeviceInfo,RespDisabled=15,RespContactMsg,RespChannelMsg,RespChannelInfo,RespCustomVars=21,
@@ -259,7 +259,8 @@ struct CompanionCore {
    case CmdCustomVars:start(RespCustomVars);send();return;
    case CmdStats:if(len<2)break;stats(frame[1]);return;
    case CmdSetPathHashMode:{if(len<3||frame[1])break;if(frame[2]>=3){err(ErrIllegalArg);return;}StaticJsonDocument<32> j;j["path_hash"]=frame[2]+1;settingsReply(apply(j));return;}
-   case CmdGetAutoAdd:start(RespAutoAdd);u8(0x1F);u8(0);send();return; // every type, the oldest replaced when full
+   case CmdSetAutoAdd:if(len<2||!r.setAutoAdd(frame[1],len>=3?frame[2]:r.autoAddHops))break;ok();return;
+   case CmdGetAutoAdd:start(RespAutoAdd);u8(r.autoAdd);u8(r.autoAddHops);send();return;
    case CmdSetScope:{if(len<2||frame[1]>1)break;static const uint8_t none[16]={};
     if(frame[1]==1)scope=1;else if(len>=18&&memcmp(frame+2,none,16)){memcpy(scopeKey,frame+2,16);scope=2;}else scope=0;ok();return;}
    case CmdControlData:{if(len<2||!(frame[1]&0x80))break;if(!r.ready){err(ErrBadState);return;}

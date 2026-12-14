@@ -7,7 +7,7 @@ ChessMatch* chessOpen=nullptr;          // the game on the board page
 int chessCursor=12,chessHeld=-1,chessPromo=-1,chessPickColor=2;
 bool chessHelp=false,chessResignArmed=false,chessRemoveArmed=false;
 uint32_t chessEventsSeen=0;
-unsigned chessPeers[24],chessPeerCount=0;
+unsigned chessPeers[MAX_CONTACTS],chessPeerCount=0;
 ChessMatch* chessRows[ChessNet::MaxMatches];unsigned chessRowCount=0;
 int chessTab=0,chessRatingSel=0;bool chessPickRated=true;
 

@@ -1,5 +1,12 @@
 # MeshMesh verification
 
+> **0.34.0 / Android 0.23.0**. MeshCore contacts and automatic additions. Local builds passed for M9,
+> Heltec V4, V4 R8 and T114 (Chinese image 710,680 bytes), along with Android unit tests and release APK build.
+> Chromium with a mock API checked the preview, invalid and self links, adding a contact and setting the repeater mask.
+> ZXing decoded the page QR code. Parser test is `node tools/contact_check.cjs`.
+> No USB boards were available. Contact migration, radio adverts, settings across reboot and the phone
+> camera remain unverified on hardware for this release.
+
 > **0.32.1 / Android 0.21.2: sending without waiting** (13 November 2026). From an app user's report: after «Send» the
 > field cleared, but the message showed in the chat late, sometimes much later. The cause was the page, not BLE: it waited for
 > the `/api/send` answer (over BLE queued behind the running poll's requests) and for a full poll (`refresh`: status, history,
