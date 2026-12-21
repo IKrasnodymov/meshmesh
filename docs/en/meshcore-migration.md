@@ -25,7 +25,7 @@ message goes by flood — or delete the contact; its next advert adds the
 node again. Room login, server commands and telemetry have not been added yet
 ([comparison](feature-parity.md)).
 
-The contact table holds 24 nodes. When it is full, an advert from a new node takes
+Since 0.34.0 M9 and both Heltec V4 variants hold 48 contacts. Other boards hold 24. Updates read existing tables. By default, when full, an advert from a new node takes
 the place of the contact that has not been heard from for the longest time (the MeshCore rule
 “overwrite when full”). Chat nodes and nodes with a conversation in the history
 or a chess game are not evicted; in practice it is long-silent

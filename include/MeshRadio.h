@@ -63,7 +63,9 @@ class MeshRadio {
   float lastRssi=0,lastSnr=0;uint32_t lastRxAt=0;
   // On the heap: in static memory it does not fit the classic ESP32 boards (dram0 segment).
   ChatMessage* const history=new ChatMessage[64];unsigned historyCount=0;
-  Peer peers[24];unsigned peerCount=0;
+  uint8_t autoAdd=31,autoAddHops=0;
+  bool setAutoAdd(uint8_t mask,uint8_t hops);
+  Peer peers[MAX_CONTACTS];unsigned peerCount=0;
   // Group channels: [0] is Public; the others are kept in NVS. Removing one keeps its history, joining it again shows it.
   channels::Channel channelList[channels::Max];unsigned channelCount=0;
   HeardChannel heard[8];unsigned heardCount=0,heardSamples=0;

@@ -3,7 +3,7 @@
 // the standings and the games; the organiser creates one in four steps (name, players, rules, check).
 tour::Tour* tourOpen=nullptr;
 int tourSel=0,tourView=0,tourRow=0,tourStep=0,tourRounds=0,tourHoursAt=2;
-bool tourPicked[24]={};String tourName;uint32_t tourEventsSeen=0;
+bool tourPicked[MAX_CONTACTS]={};String tourName;uint32_t tourEventsSeen=0;
 const uint8_t tourHours[]={6,12,24,48,72};
 const uint16_t tourViolet=rgb(0x2e2450),tourOkBg=rgb(0x1d3b26);
 
@@ -151,8 +151,8 @@ bool tourCardKey(int key){
 }
 
 // Creating a tournament: name, players, rules, check.
-unsigned tourContacts(unsigned* out){unsigned n=0;for(unsigned i=0;i<meshRadio.peerCount&&n<24;i++)if(meshRadio.peers[i].type==1)out[n++]=i;return n;}
-unsigned tourPickedCount(){unsigned c[24],n=tourContacts(c),k=0;for(unsigned i=0;i<n;i++)k+=tourPicked[i];return k;}
+unsigned tourContacts(unsigned* out){unsigned n=0;for(unsigned i=0;i<meshRadio.peerCount&&n<MAX_CONTACTS;i++)if(meshRadio.peers[i].type==1)out[n++]=i;return n;}
+unsigned tourPickedCount(){unsigned c[MAX_CONTACTS],n=tourContacts(c),k=0;for(unsigned i=0;i<n;i++)k+=tourPicked[i];return k;}
 int tourSuggested(unsigned players){int r=1;while((1<<r)<int(players))r++;return min(int(tour::MaxRounds),min(int(players)-1+ (players<3),r+1));}
 void tourSteps(){const char* n[4]={tr("Name","Название"),tr("Players","Игроки"),tr("Rules","Правила"),tr("Check","Проверка")};for(int i=0;i<4;i++){int x=8+i*76;bool on=i==tourStep,done=i<tourStep;
  g().fillRoundRect(x,24,72,4,2,done||on?accent:line);text(x,40,n[i],on?ink:done?dim:faint,on?bold:small);}}
@@ -161,7 +161,7 @@ void drawTourNew(){
  if(tourStep==0){panel(8,50,304,44,cardHi,7);text(18,66,t("Tournament name","Название турнира"),dim,small);text(18,84,fit(tourName,280,bold),ink,bold);
   String r[3];unsigned n=wrap(t("Players see it in the invitation and the standings. OK changes it, > goes on.","Его увидят игроки в приглашении и таблице. OK — изменить, > — дальше."),r,3,290,small);for(unsigned i=0;i<n;i++)text(16,112+i*12,r[i],faint,small);
   footer({{"OK",t("Edit","Изменить")},{"<>",t("Next","Дальше")},{"BACK",t("Cancel","Отмена")}});return;}
- if(tourStep==1){unsigned c[24],n=tourContacts(c);if(selected>=int(n))selected=max(0,int(n)-1);int first=max(0,selected-3);
+ if(tourStep==1){unsigned c[MAX_CONTACTS],n=tourContacts(c);if(selected>=int(n))selected=max(0,int(n)-1);int first=max(0,selected-3);
   if(!n)textCenter(160,120,t("No chat contacts yet","Чат-контактов пока нет"),dim);
   for(int i=first;i<int(n)&&i<first+4;i++){const Peer& p=meshRadio.peers[c[i]];int y=48+(i-first)*38;bool focus=selected==i;listRow(y,35,focus);target(8,y,304,35,i);
    bool on=tourPicked[i];if(on){g().fillRoundRect(18,y+10,15,15,3,accent);g().drawLine(21,y+17,24,y+21,bg);g().drawLine(24,y+21,30,y+13,bg);g().drawLine(21,y+18,24,y+22,bg);g().drawLine(24,y+22,30,y+14,bg);}else g().drawRoundRect(18,y+10,15,15,3,dim);
@@ -193,7 +193,7 @@ bool tourNewKey(int key){
  if(key>='A'&&key<='Z')key+=32;
  if(key==KeyBack){if(tourStep){tourStep--;selected=0;}else{change(ChessList);chessTab=1;}return true;}
  if(tourStep==0){if(key==Enter||key==KeyHold){editing=true;edit=tourName;return true;}if(key==KeyRight){tourStep=1;selected=0;return true;}return false;}
- if(tourStep==1){unsigned c[24],n=tourContacts(c);
+ if(tourStep==1){unsigned c[MAX_CONTACTS],n=tourContacts(c);
   if(key==KeyUp||key==KeyDown){if(n)selected=(selected+(key==KeyUp?-1:1)+n)%n;return true;}
   if(key==' '||key==KeyRight){if(selected<int(n)){if(!tourPicked[selected]&&tourPickedCount()>=tour::MaxPlayers-1){notice(t("At most 10 players","Не больше 10 игроков"),warn);return true;}tourPicked[selected]=!tourPicked[selected];}return true;}
   if(key==Enter||key==KeyHold){if(!tourPickedCount()){notice(t("Choose at least one contact","Отметьте хотя бы один контакт"),warn);return true;}tourStep=2;tourRounds=0;selected=0;return true;}
@@ -204,7 +204,7 @@ bool tourNewKey(int key){
   if(key==Enter||key==KeyHold){tourStep=3;return true;}
   return false;}
  if(key==Enter||key==KeyHold){
-  unsigned c[24],n=tourContacts(c);uint64_t ids[tour::MaxPlayers];unsigned k=0;for(unsigned i=0;i<n&&k<tour::MaxPlayers-1;i++)if(tourPicked[i])ids[k++]=meshRadio.peers[c[i]].id;
+  unsigned c[MAX_CONTACTS],n=tourContacts(c);uint64_t ids[tour::MaxPlayers];unsigned k=0;for(unsigned i=0;i<n&&k<tour::MaxPlayers-1;i++)if(tourPicked[i])ids[k++]=meshRadio.peers[c[i]].id;
   tour::Tour* T=tour::net.create(tourName,tourRounds,tourHours[tourHoursAt],ids,k);
   if(!T){notice(tour::net.event,bad);return true;}tourOpenCard(T);notice(t("Invitations sent: ","Приглашения отправлены: ")+String(k),ok);return true;}
  return false;

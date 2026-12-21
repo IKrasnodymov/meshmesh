@@ -22,6 +22,16 @@ The same protocol works over USB, as on the stock firmware: the byte `<`, a 2-by
 first), then the frame; replies come as `>`, the length, the frame. Text USB commands keep working.
 The first text command closes the link with the app, so frames never mix with text.
 
+## Adding contacts automatically
+
+Since 0.34.0, companion commands 58 and 59 write and read the mask and hop limit
+(0 for unlimited, 1 for direct reception only, up to 64). USB command `set autoadd MASK`
+changes only the mask. Add the values for chat nodes (2), repeaters (4), rooms (8) and
+sensors (16). Add 1 to replace the oldest unprotected entry when full. All flags default
+to on (31). Use `set autoadd 0x04` for repeaters alone without replacement, `set autoadd 5`
+to allow replacement too, or `set autoadd 0` to disable automatic additions.
+Existing contacts and manual import remain available. See `autoadd` and `max_contacts` in `status`.
+
 ## What works
 
 Protocol version 10 (`examples/companion_radio` of MeshCore companion-v1.17.1), code in `src/Companion.inc`.
@@ -70,7 +80,7 @@ The board answers these commands with "unsupported" (`ERR_CODE_UNSUPPORTED_CMD`)
 - answers to other nodes' telemetry requests (as on stock firmware by default: "deny"), so a path
   discovery to a MeshMesh node in the normal mode gets no answer; repeaters and rooms answer;
 - coordinates for the advert set from the app (the position comes from the board's GPS), other
-  parameters (telemetry mode, extra ACKs, manual contact adding), auto-add settings, receive delay,
+  parameters (telemetry mode, extra ACKs, manual contact adding), receive delay,
   PIN change;
 - exporting and importing the private key (answered "disabled", as on stock firmware without that option).
 

@@ -93,7 +93,7 @@ If the node key could not be read (home network, older firmware), `identity_erro
 ## Limits
 
 - Older firmware (before 0.30.0) saves a copy without the node key and does not take contacts; the rest works.
-- The contact table holds 24 nodes: when it is full a new contact replaces one not heard for a long time.
+- M9 and both Heltec V4 variants hold 48 contacts. Other boards hold 24. When full, the replacement setting under Nodes applies.
 - At most 8 channels including Public, and 6 characters.
 
 ## Verification

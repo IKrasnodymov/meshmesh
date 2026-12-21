@@ -98,7 +98,7 @@ def messages(lang):
 
 
 def nodes():
-    return [{'public_key': key + '0' * 56, 'type': kind, 'heard': True, 'path_length': path, 'id': nid, 'name': name,
+    return [{'public_key': key.ljust(64, '0'), 'type': kind, 'heard': True, 'path_length': path, 'id': nid, 'name': name,
              'rssi': rssi, 'snr': snr, 'age_seconds': ago * 60, 'hops': path,
              'position': bool(lat), **({'latitude': lat, 'longitude': lon} if lat else {})}
             for nid, name, kind, key, lat, lon, snr, rssi, ago, path in NODES]
@@ -112,7 +112,7 @@ STATUS = {
     'public_message_limit': 133, 'unix_time': NOW, 'clock_source': 'phone', 'clock_age_seconds': 60, 'clock_conflict': False,
     'uptime': 15360, 'boot': 42, 'reset_reason': 1, 'heap': 180000, 'psram': 7800000, 'cpu_mhz': 80, 'history_count': 12,
     'power_on': 'button', 'power_button': 'PWR', 'radio': True, 'radio_error': 0, 'tx': 38, 'rx': 214, 'rejected': 0,
-    'relayed': 0, 'contacts_saved': True, 'rssi': -71, 'snr': 9.25, 'keyboard': True, 'key_count': 0, 'last_key': 0,
+    'relayed': 0, 'contacts_saved': True, 'autoadd': 31, 'max_contacts': 48, 'rssi': -71, 'snr': 9.25, 'keyboard': True, 'key_count': 0, 'last_key': 0,
     'battery_mv': 4020, 'sd': True, 'storage': True, 'rtc': True, 'rtc_valid': True, 'compass': True, 'compass_sample': True,
     'imu': True, 'imu_sample': True, 'gps_bytes': 120000, 'gps_sentences': 3000, 'gps_fix': True, 'satellites': 9,
     'latitude': HOME[0], 'longitude': HOME[1], 'mag': [0, 0, 0], 'accel': [0, 0, 0], 'clock_trusted': True, 'busy': False,
@@ -431,6 +431,13 @@ def backup_command(line):
             return 'ERR filesystem already mounted; no format'
         STATUS.update(storage=True, radio=True)
         return 'OK MeshMesh filesystem initialized'
+    if line.startswith('set autoadd '):
+        STATUS['autoadd'] = int(line.split()[-1], 0)
+        return 'OK autoadd'
+    if line.startswith('contact add '):
+        contact = json.loads(line[12:])
+        NODES.append((contact['key'][:16].upper(), contact['name'], contact['type'], contact['key'], 0, 0, 0, 0, 0, 255))
+        return 'OK contact saved'
     if line.startswith('set ') and not STATUS['storage']:
         return 'ERR settings storage; restored previous'
     if line.startswith('set '):

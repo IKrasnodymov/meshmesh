@@ -251,7 +251,7 @@ class MainActivity : ComponentActivity() {
         web.post { if (pageReady || code.startsWith("MeshHost.done")) web.evaluateJavascript("window.MeshHost&&$code", null) }
     }
 
-    /** A scanned QR code or a meshcore:// link; host.js checks it and passes channel links to the page. */
+    /** A scanned QR code or a meshcore:// link; host.js checks it and passes channel and contact links to the page. */
     private fun channelLink(text: String) {
         if (pageReady) js("MeshHost.channelLink(${JSONObject.quote(text)})") else pendingLink = text
     }
@@ -259,7 +259,7 @@ class MainActivity : ComponentActivity() {
     private fun scanQr() {
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) return toast(I18n.t("В этом телефоне нет камеры"), "bad")
         need(listOf(Manifest.permission.CAMERA), {
-            qrScanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(I18n.t("Наведите камеру на QR-код канала"))
+            qrScanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(I18n.t("Сканировать QR"))
                 .setBeepEnabled(false).setOrientationLocked(false))
         }, I18n.t("Без доступа к камере QR-код не прочитать"))
     }
@@ -542,6 +542,18 @@ class MainActivity : ComponentActivity() {
         @android.webkit.JavascriptInterface fun locate() = runOnUiThread { this@MainActivity.locate() }
         @android.webkit.JavascriptInterface fun location(): String = located.toString()
         @android.webkit.JavascriptInterface fun wardriveLocationState(): String = service?.wardriveState() ?: "{}"
+        @android.webkit.JavascriptInterface fun pasteContact() = runOnUiThread {
+            val clip = getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
+            val link = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim().orEmpty()
+            if (link.startsWith("meshcore://contact/add?", ignoreCase = true) && link.length <= 512) channelLink(link)
+            else toast(I18n.t("Неверный контакт"), "bad")
+        }
+        @android.webkit.JavascriptInterface fun shareContact(link: String) = runOnUiThread {
+            if (link.startsWith("meshcore://contact/add?") && link.length <= 512) {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
+                startActivity(Intent.createChooser(send, null))
+            }
+        }
         @android.webkit.JavascriptInterface fun scanQr() = runOnUiThread { this@MainActivity.scanQr() }
         // Offline map areas in the phone (MapStore; host.js window.phoneMaps). Errors come back as "ERR text".
         @android.webkit.JavascriptInterface fun mapStorages(): String = mapCall { maps.storages().toString() }

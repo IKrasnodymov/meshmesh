@@ -71,6 +71,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="meshcore" android:host="channel" />
+                <data android:scheme="meshcore" android:host="contact" android:path="/add" />
             </intent-filter>
         </activity>
 
