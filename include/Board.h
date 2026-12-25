@@ -144,6 +144,10 @@
 #else
 #define MM_RADIO_LR1110 1
 #endif
+// The receive patch MeshCore uses on these boards (SX126X_REGISTER_PATCH in its variants; src/MeshRadio.cpp).
+#if defined(MM_HELTEC_V4) || defined(MM_BOARD_T096)
+#define MM_RX_PATCH 1
+#endif
 // Five-way joystick and a back button instead of the single button of the compact boards.
 #if defined(MM_BOARD_GAT562)
 #define MM_JOYSTICK 1

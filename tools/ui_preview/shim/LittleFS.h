@@ -23,5 +23,5 @@ class File {
  String readStringUntil(char delimiter){String value;uint8_t c;while(read(&c,1)){if(c==uint8_t(delimiter))break;value+=char(c);}return value;}
  void close(){open=false;}
 };
-class PreviewLittleFs {public:File open(const char* path,const char* mode){return File(path,mode);}bool mkdir(const char*){return true;}bool exists(const char* path){return previewFs::files().count(path);}bool remove(const char* path){return previewFs::files().erase(path);}bool rename(const char* a,const char* b){if(previewFs::renameFailures){previewFs::renameFailures--;return false;}if(!exists(a))return false;previewFs::files()[b]=previewFs::files()[a];remove(a);return true;}};
+class PreviewLittleFs {public:size_t usedBytes(){return 65536;}size_t totalBytes(){return 1048576;}File open(const char* path,const char* mode){return File(path,mode);}bool mkdir(const char*){return true;}bool exists(const char* path){return previewFs::files().count(path);}bool remove(const char* path){return previewFs::files().erase(path);}bool rename(const char* a,const char* b){if(previewFs::renameFailures){previewFs::renameFailures--;return false;}if(!exists(a))return false;previewFs::files()[b]=previewFs::files()[a];remove(a);return true;}};
 inline PreviewLittleFs LittleFS;

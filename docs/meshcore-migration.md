@@ -82,7 +82,7 @@ flood. После трёх неудач путь сбрасывается. Ма�
 
 Vendored core: MeshCore fork `ALLFATHER-BV/meshcomod`, tag `core-v1.17.4`, commit
 `edd7ed47f42acf6c64c9fcac551050fdbd531a09`. MIT и исходные заголовки сохранены.
-Две локальные проверки границ перечислены в `lib/MeshCore/PATCHES.md`.
+Локальные исправления и перенесённые из MeshCore 1.18–1.19 перечислены в `lib/MeshCore/PATCHES.md`.
 Аппаратный адаптер, постоянная идентичность и интеграция с UI написаны в MeshMesh.
 
 Независимая эталонная прошивка: официальный `meshcore-dev/MeshCore`,

@@ -84,7 +84,7 @@ known working 0.2.0 packages are kept separately in `artifacts`.
 
 Vendored core: MeshCore fork `ALLFATHER-BV/meshcomod`, tag `core-v1.17.4`, commit
 `edd7ed47f42acf6c64c9fcac551050fdbd531a09`. The MIT license and original headers are kept.
-Two local bounds checks are listed in `lib/MeshCore/PATCHES.md`.
+Local fixes and those taken from MeshCore 1.18–1.19 are listed in `lib/MeshCore/PATCHES.md`.
 The hardware adapter, persistent identity and UI integration are written in MeshMesh.
 
 Independent reference firmware: the official `meshcore-dev/MeshCore`,

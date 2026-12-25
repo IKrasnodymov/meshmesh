@@ -7,7 +7,15 @@
 #include "BoardPins.h"
 #include "Channels.h"
 #include "Config.h"
-#if defined(MM_RADIO_SX1262)
+#include "ChannelSense.h"
+#if defined(MM_RX_PATCH) && !defined(MM_UI_PREVIEW)
+// MeshCore's receive patch for the boards with a front end (its SX126X_REGISTER_PATCH): bit 0 of register 0x8B5.
+class DeviceRadio:public SX1262 {
+ public:
+  using SX1262::SX1262;
+  bool patchReceiver(){uint8_t v=0;if(readRegister(0x8B5,&v,1))return false;v|=1;return !writeRegister(0x8B5,&v,1);}
+};
+#elif defined(MM_RADIO_SX1262)
 using DeviceRadio=SX1262;
 #elif defined(MM_RADIO_SX1276)
 using DeviceRadio=SX1276;
@@ -59,6 +67,7 @@ class MeshRadio {
   DeviceRadio radio;
   bool ready=false;int16_t radioError=0;
   uint64_t nodeId=0;uint32_t networkId=0,rxCount=0,txCount=0,rejected=0,relayed=0,replaced=0; // replaced: contacts overwritten by new nodes
+  uint32_t txWaits=0,staleFlags=0; // sends put off because a packet was arriving; false preambles and headers dropped
   uint32_t received=0,delivered=0; // chat messages received and delivery ACKs since boot (the pet counts them)
   float lastRssi=0,lastSnr=0;uint32_t lastRxAt=0;
   // On the heap: in static memory it does not fit the classic ESP32 boards (dram0 segment).
@@ -128,6 +137,7 @@ class MeshRadio {
   bool scoped=false;uint8_t scopeKey[16]={};} pending[4];
   uint32_t sequence=0,autoHelloDue=0;
   bool transmitting=false;
+  ChannelSense sense;bool receivingNow(); // a packet is arriving, or a received one is not read yet
   uint8_t lastFrame[255]={};size_t lastFrameSize=0;
   uint32_t queue(const String& text,uint64_t destination,bool game,bool probe=false);
   bool startRadio(bool quiet);int16_t startReceiving();void addMessage(const ChatMessage& m,bool persist=true);

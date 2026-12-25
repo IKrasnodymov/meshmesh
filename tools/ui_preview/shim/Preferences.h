@@ -16,6 +16,8 @@ class Preferences {
   size_t putInt(const char* key,int32_t v){store()[k(key)]=std::to_string(v);return 4;}
   uint8_t getUChar(const char* key,uint8_t d=0){return getUInt(key,d);}
   size_t putUChar(const char* key,uint8_t v){putUInt(key,v);return 1;}
+  uint16_t getUShort(const char* key,uint16_t d=0){return getUInt(key,d);}
+  size_t putUShort(const char* key,uint16_t v){putUInt(key,v);return 2;}
   bool getBool(const char* key,bool d=false){return getUInt(key,d);}
   size_t putBool(const char* key,bool v){putUInt(key,v);return 1;}
   String getString(const char* key,const String& d=String()){auto i=store().find(k(key));return i==store().end()?d:String(i->second);}

@@ -1,5 +1,20 @@
 # MeshMesh verification
 
+> **0.34.1: more reliable radio** (25 December 2026). The busy-channel check before sending never worked on the SX1262
+> before this version: RadioLib leaves only the enabled flags in the register, the preamble flag was not enabled, and a board
+> could start sending over a packet it was receiving. The flag is now enabled, and a preamble and a header have deadlines
+> derived from SF/BW/CR (`include/ChannelSense.h`): a false preamble holds a message back for at most ~0.2 s at SF8/62.5 kHz
+> (on the LR1110 of the M9 it could hold it for up to 4 s). Packets whose header says they carry no CRC are dropped. Heltec V4 and T096 get
+> MeshCore's receiver setting (bit 0 of register 0x8B5). The core and the server roles take over fixes from MeshCore 1.18–1.19
+> (`lib/MeshCore/PATCHES.md`): a new login no longer evicts an administrator, a repeater does not answer the echo of its own
+> reply, and minimal loop detection is on for new installations. `status` has `tx_waits` (a send put off because a packet was
+> arriving) and `rx_stale` (false preambles dropped).
+> **Checked:** `tools/mesh_sim`, several copies of the real `MeshRadio.cpp` and MeshCore core over an SX1262 model in virtual
+> time: delivery, sending during another node's packet, false preambles, a third of packets lost, a silent recipient, a route
+> through a repeater, a channel, a packet without CRC. All 8 scenarios pass; the 0.34.0 code on the same model sends over the
+> packet being received. The simulator and `tests/protocol_test.cpp` run in CI with ASan/UBSan. **Not checked:** nothing on
+> hardware, no boards were on USB; the model says nothing about sensitivity, the effect of register 0x8B5, real interrupts or timing.
+
 > **0.34.0 / Android 0.23.0**. MeshCore contacts and automatic additions. Local builds passed for M9,
 > Heltec V4, V4 R8 and T114 (Chinese image 710,680 bytes), along with Android unit tests and release APK build.
 > Chromium with a mock API checked the preview, invalid and self links, adding a contact and setting the repeater mask.

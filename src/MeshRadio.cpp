@@ -66,12 +66,12 @@ int scope(uint8_t key[16]); // the app's region for our floods: 0 - not set, 1 -
 void control(const mesh::Packet* packet); // a zero-hop control packet (node discovery answers) for the app
 }
 #if defined(MM_RADIO_SX1262)
-constexpr uint32_t irqTxDone=RADIOLIB_SX126X_IRQ_TX_DONE,irqPreamble=RADIOLIB_SX126X_IRQ_PREAMBLE_DETECTED,irqRxDone=RADIOLIB_SX126X_IRQ_RX_DONE;
+constexpr uint32_t irqTxDone=RADIOLIB_SX126X_IRQ_TX_DONE,irqPreamble=RADIOLIB_SX126X_IRQ_PREAMBLE_DETECTED,irqHeader=RADIOLIB_SX126X_IRQ_HEADER_VALID,irqHeaderError=RADIOLIB_SX126X_IRQ_HEADER_ERR,irqRxDone=RADIOLIB_SX126X_IRQ_RX_DONE;
 #elif defined(MM_RADIO_SX1276)
 // SX127x has no preamble flag in LoRa mode; a valid header marks a packet being received.
-constexpr uint32_t irqTxDone=RADIOLIB_SX127X_CLEAR_IRQ_FLAG_TX_DONE,irqPreamble=RADIOLIB_SX127X_CLEAR_IRQ_FLAG_VALID_HEADER,irqRxDone=RADIOLIB_SX127X_CLEAR_IRQ_FLAG_RX_DONE;
+constexpr uint32_t irqTxDone=RADIOLIB_SX127X_CLEAR_IRQ_FLAG_TX_DONE,irqPreamble=0,irqHeader=RADIOLIB_SX127X_CLEAR_IRQ_FLAG_VALID_HEADER,irqHeaderError=0,irqRxDone=RADIOLIB_SX127X_CLEAR_IRQ_FLAG_RX_DONE;
 #else
-constexpr uint32_t irqTxDone=RADIOLIB_LR11X0_IRQ_TX_DONE,irqPreamble=RADIOLIB_LR11X0_IRQ_PREAMBLE_DETECTED,irqRxDone=RADIOLIB_LR11X0_IRQ_RX_DONE;
+constexpr uint32_t irqTxDone=RADIOLIB_LR11X0_IRQ_TX_DONE,irqPreamble=RADIOLIB_LR11X0_IRQ_PREAMBLE_DETECTED,irqHeader=RADIOLIB_LR11X0_IRQ_SYNC_WORD_HEADER_VALID,irqHeaderError=RADIOLIB_LR11X0_IRQ_HEADER_ERR,irqRxDone=RADIOLIB_LR11X0_IRQ_RX_DONE;
 #endif
 static volatile bool radioIrq=false;
 static void IRAM_ATTR onRadioIrq(){radioIrq=true;powerRadioIrq();}
@@ -84,9 +84,16 @@ class MeshCoreRadioAdapter:public mesh::Radio {
  explicit MeshCoreRadioAdapter(MeshRadio& o):owner(o){}
  int recvRaw(uint8_t* bytes,int cap) override {
   if(owner.transmitting||!radioIrq)return 0;radioIrq=false;
-  int result=0;size_t n=owner.radio.getPacketLength();
-  if((owner.radio.getIrqFlags()&irqRxDone)&&n>=2&&n<=size_t(cap)){
-   int rc=owner.radio.readData(bytes,n);if(!rc){owner.lastRssi=owner.radio.getRSSI();owner.lastSnr=owner.radio.getSNR();owner.lastRxAt=millis();owner.rxCount++;result=n;}else owner.rejected++;
+  int result=0;size_t n=owner.radio.getPacketLength();uint32_t flags=owner.radio.getIrqFlags();
+#if !defined(MM_RADIO_SX1262) && !defined(MM_RADIO_SX1276)
+  // LR1110: after a damaged header the next packets may come shifted in its buffer unless it goes through standby.
+  if(flags&irqHeaderError)owner.radio.standby();
+#endif
+  if((flags&irqRxDone)&&n>=2&&n<=size_t(cap)){
+   int rc=owner.radio.readData(bytes,n);
+   // A header that promises no payload CRC: nothing checked these bytes, and MeshCore always sends with a CRC.
+   bool crc=true;if(!rc&&!owner.radio.getLoRaRxHeaderInfo(nullptr,&crc)&&!crc)rc=RADIOLIB_ERR_CRC_MISMATCH;
+   if(!rc){owner.lastRssi=owner.radio.getRSSI();owner.lastSnr=owner.radio.getSNR();owner.lastRxAt=millis();owner.rxCount++;result=n;}else owner.rejected++;
   }else owner.rejected++;
   owner.radioError=owner.startReceiving();owner.dirty=true;return result;
  }
@@ -99,7 +106,7 @@ class MeshCoreRadioAdapter:public mesh::Radio {
  bool isSendComplete() override{return owner.transmitting&&radioIrq&&(owner.radio.getIrqFlags()&irqTxDone);}
  void onSendFinished() override{owner.radioError=owner.radio.finishTransmit();owner.transmitting=false;radioIrq=false;owner.startReceiving();}
  bool isInRecvMode() const override{return owner.ready&&!owner.transmitting;}
- bool isReceiving() override{return !owner.transmitting&&(owner.radio.getIrqFlags()&irqPreamble);}
+ bool isReceiving() override{bool busy=owner.receivingNow();if(busy)owner.txWaits++;return busy;} // asked only when a packet waits to be sent
  void resetAGC() override{owner.recalibrate();} // the server's agc.reset.interval
  float getLastRSSI() const override{return owner.lastRssi;}
  float getLastSNR() const override{return owner.lastSnr;}
@@ -360,10 +367,19 @@ class MeshCoreBackend:public BaseChatMesh {
 };
 #if defined(MM_RADIO_SX1276)
 // SX127x routes interrupts to fixed DIO pins: only RX done (DIO0) is used, CRC is checked by readData.
-int16_t MeshRadio::startReceiving(){return radio.startReceive();}
+int16_t MeshRadio::startReceiving(){sense.reset();return radio.startReceive();}
 #else
-int16_t MeshRadio::startReceiving(){constexpr uint32_t mask=(1UL<<RADIOLIB_IRQ_RX_DONE)|(1UL<<RADIOLIB_IRQ_CRC_ERR)|(1UL<<RADIOLIB_IRQ_HEADER_ERR)|(1UL<<RADIOLIB_IRQ_TIMEOUT);return radio.startReceive(UINT32_MAX,RADIOLIB_IRQ_RX_DEFAULT_FLAGS,mask);}
+// The preamble flag is not among RadioLib's default ones: without it the SX126x never reports a packet that is
+// arriving, and our transmission would cut it off (before 0.34.1).
+int16_t MeshRadio::startReceiving(){sense.reset();constexpr uint32_t mask=(1UL<<RADIOLIB_IRQ_RX_DONE)|(1UL<<RADIOLIB_IRQ_CRC_ERR)|(1UL<<RADIOLIB_IRQ_HEADER_ERR)|(1UL<<RADIOLIB_IRQ_TIMEOUT);return radio.startReceive(UINT32_MAX,RADIOLIB_IRQ_RX_DEFAULT_FLAGS|(1UL<<RADIOLIB_IRQ_PREAMBLE_DETECTED),mask);}
 #endif
+bool MeshRadio::receivingNow(){
+ if(!ready||transmitting)return false;if(radioIrq)return true; // read first: transmitting overwrites its buffer
+ uint32_t flags=radio.getIrqFlags();if(flags&irqRxDone)return true;
+ bool stale,busy=sense.receiving(flags&irqPreamble,flags&irqHeader,flags&irqHeaderError,millis(),stale);
+ if(stale){staleFlags++;radio.clearIrqFlags(irqPreamble|irqHeader);}
+ return busy;
+}
 String MeshRadio::idText(uint64_t id) const{if(id==meshmesh::Broadcast)return "ALL";char b[17];snprintf(b,sizeof(b),"%04lX%08lX",(unsigned long)(id>>32),(unsigned long)(id&0xffffffffu));return b;}
 static const mesh::LocalIdentity* selfIdentity(MeshCoreBackend* core){return core?&core->self_id:meshServer.identity();}
 const uint8_t* MeshRadio::nodeKey() const{auto* self=selfIdentity(core);return self?self->pub_key:nullptr;}
@@ -417,7 +433,7 @@ bool MeshRadio::applyConfig(){
 }
 bool MeshRadio::tune(const RadioProfile& profile){if(transmitting)return false;tuned=profile;return startRadio(true);}
 bool MeshRadio::recalibrate(){
- if(transmitting||radioIrq||(ready&&(radio.getIrqFlags()&(irqPreamble|irqRxDone))))return false; // not in the middle of a packet
+ if(transmitting||receivingNow())return false; // not in the middle of a packet
  recalAt=millis();recalibrations++;recalFailed=!startRadio(true);return !recalFailed;
 }
 bool MeshRadio::startRadio(bool quiet){
@@ -446,6 +462,10 @@ bool MeshRadio::startRadio(bool quiet){
 #if !defined(MM_RADIO_SX1276) && !defined(MM_BOARD_STATION_G2)
  radio.setRxBoostedGainMode(true);
 #endif
+ #if defined(MM_RX_PATCH) && !defined(MM_UI_PREVIEW)
+ radio.patchReceiver();
+#endif
+ sense.setup(r.sf,r.bandwidth,r.cr,preamble,radio.getTimeOnAir(255));
  radio.setPacketReceivedAction(onRadioIrq);radioIrq=false;radioError=startReceiving();ready=radioError==0;
  }if(!quiet||!ready){event=ready?"MeshCore radio ready":"Radio error "+String(radioError);dirty=true;}return ready;
 }

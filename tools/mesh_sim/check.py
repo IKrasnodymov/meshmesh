@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""Delivery of messages between host copies of the real radio layer (src/MeshRadio.cpp, lib/MeshCore).
+
+Each node is a process (tools/mesh_sim/build.sh) with a model of the transceiver in virtual time; this script is
+the air between them: who hears whom, lost packets, collisions (two packets at once spoil each other), noise.
+It checks the logic - listening before sending, retries, routes, ACKs, repeats, one copy of a message - not the
+radio hardware: sensitivity, interrupts and real timing are checked on boards.
+
+  tools/mesh_sim/check.py PROGRAM [--seeds N] [--only NAME] [-v]
+"""
+import argparse
+import json
+import random
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+STEP = 5  # ms between exchanges
+QUEUED, SENT, DELIVERED, FAILED = 1, 2, 3, 4
+
+
+class Node:
+    def __init__(self, program, name, seed, relay):
+        self.name = name
+        self.p = subprocess.Popen([program, name, str(seed)] + (['relay'] if relay else []), stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, text=True, bufsize=1 << 16)
+        self.id = self.p.stdout.readline().split()[1]
+        self.messages = {}  # id -> the last state
+        self.sent = []  # (start, end, bytes)
+
+    def write(self, line):
+        self.p.stdin.write(line + '\n')
+
+    def read(self):
+        self.p.stdin.flush()
+        out = []
+        while (line := self.p.stdout.readline().rstrip('\n')) != '.':
+            if not line and self.p.poll() is not None:
+                raise SystemExit(f'{self.name}: the program ended')
+            out.append(line)
+        return out
+
+    def ask(self, line):
+        self.write(line)
+        return self.read()
+
+    def status(self):
+        return json.loads(self.ask('status')[0])
+
+
+class Air:
+    """links: pairs that hear each other; loss(src, dst, data) -> True drops the packet for dst."""
+
+    def __init__(self, program, names, links, seed, relays=()):
+        self.nodes = {n: Node(program, n, seed * 100 + i, n in relays) for i, n in enumerate(names)}
+        self.links = {frozenset(x) for x in links}
+        self.loss = lambda src, dst, data: False
+        self.now = 1000
+        self.nocrc = False
+
+    def close(self):
+        for n in self.nodes.values():
+            n.p.stdin.close()
+            n.p.wait()
+
+    def run(self, ms, until=None):
+        end = self.now + ms
+        while self.now < end:
+            for n in self.nodes.values():
+                n.write(f'step {STEP}')
+            self.now += STEP
+            started = []
+            for n in self.nodes.values():
+                for line in n.read():
+                    kind, rest = line.split(' ', 1)
+                    if kind == 'tx':
+                        data, a, b = rest.split()
+                        n.sent.append((int(a), int(b), data))
+                        started.append((n, data, a, b))
+                    elif kind == 'msg':
+                        at, m = rest.split(' ', 1)
+                        m = json.loads(m)
+                        m['at'] = int(at)
+                        n.messages[m['id']] = m
+            for src, data, a, b in started:
+                for dst in self.nodes.values():
+                    if frozenset((src.name, dst.name)) in self.links and dst is not src and not self.loss(src, dst, data):
+                        dst.ask(f'air {data} {a} {b} 6' + (' nocrc' if self.nocrc else ''))
+            if until and until():
+                return True
+        return until is None
+
+    def meet(self):
+        """Adverts one after another: everybody in range knows everybody."""
+        for n in self.nodes.values():
+            n.ask('hello')
+            self.run(6000)
+
+    def text(self, src, dst, text):
+        """Queues a message; returns a function giving its state on the sender's side."""
+        a = self.nodes[src]
+        before = set(a.messages)
+        answer = a.ask(f"text {self.nodes[dst].id if dst else 'public'} {text}")
+        expect(any(x.startswith('ok 1') for x in answer), f'{src} refused {text!r}: {answer}')
+        self.run(STEP)
+        new = [i for i in a.messages if i not in before and a.messages[i]['text'] == text]
+        expect(len(new) == 1, f'{src}: no new message {text!r}')
+        return lambda: a.messages[new[0]]
+
+    def copies(self, name, text):
+        return [m for m in self.nodes[name].messages.values() if not m['out'] and m['text'] == text]
+
+
+class Failure(Exception):
+    pass
+
+
+def expect(ok, text):
+    if not ok:
+        raise Failure(text)
+
+
+def overlap(x, y):
+    return x[0] < y[1] and y[0] < x[1]
+
+
+def direct(program, seed):
+    """A direct message: delivered with one ACK, one copy on the other side, no needless retry."""
+    air = Air(program, 'AB', ['AB'], seed)
+    air.meet()
+    asked = air.now
+    m = air.text('A', 'B', 'hello')
+    expect(air.run(15000, lambda: m()['status'] == DELIVERED), f"not delivered: {m()}")
+    expect(m()['tries'] == 1, f"{m()['tries']} tries without a loss")
+    air.run(20000)
+    expect(len(air.copies('B', 'hello')) == 1, 'copies: %d' % len(air.copies('B', 'hello')))
+    return air, f"delivered in {m()['at'] - asked} ms"
+
+
+def listen(program, seed):
+    """B is asked to send while A's packet arrives: B waits, receives it and only then sends."""
+    rng = random.Random(seed)
+    air = Air(program, 'AB', ['AB'], seed)
+    air.meet()
+    worst = 0
+    for i in range(6):
+        a = air.text('A', None, f'from A {i} ' + 'x' * rng.randrange(60))
+        air.run(20000, lambda: len(air.nodes['A'].sent) > 0 and air.nodes['A'].sent[-1][1] > air.now)
+        first = air.nodes['A'].sent[-1]
+        air.run(max(STEP, int((first[1] - first[0]) * rng.uniform(0.15, 0.9))))
+        n = len(air.nodes['B'].sent)
+        b = air.text('B', None, f'from B {i}')
+        expect(air.run(8000, lambda: len(air.nodes['B'].sent) > n), f'{i}: B never sent')
+        mine = air.nodes['B'].sent[n]
+        expect(not overlap(first, mine), f'{i}: B sent at {mine[0]} over a packet that lasted until {first[1]}')
+        worst = max(worst, mine[0] - first[1])
+        air.run(12000)
+        expect(len(air.copies('B', a()['text'])) == 1, f'{i}: B lost the packet it was receiving')
+        expect(len(air.copies('A', b()['text'])) == 1, f'{i}: A did not get the answer')
+    expect(worst < 1000, f'B waited {worst} ms after the packet ended')
+    return air, f'sent at most {worst} ms after the packet ended'
+
+
+def noise(program, seed):
+    """False preambles do not hold a message back for long and do not make the receiver deaf."""
+    air = Air(program, 'AB', ['AB'], seed)
+    air.meet()
+    worst = 0
+    for i in range(5):
+        air.nodes['A'].ask('noise')
+        air.run(random.Random(seed + i).randrange(5, 400))
+        n = len(air.nodes['A'].sent)
+        asked = air.now
+        air.text('A', None, f'noise {i}')
+        expect(air.run(6000, lambda: len(air.nodes['A'].sent) > n), 'never sent')
+        worst = max(worst, air.nodes['A'].sent[n][0] - asked)
+        air.run(9000)
+    expect(worst < 1200, f'a false preamble held a message back for {worst} ms')
+    expect(air.nodes['A'].status()['stale'] >= 1, 'no false preamble was dropped')
+    return air, f'at most {worst} ms'
+
+
+def retry(program, seed):
+    """A third of the packets lost: what the sender calls delivered did arrive, once; most messages arrive."""
+    rng = random.Random(seed)
+    air = Air(program, 'AB', ['AB'], seed)
+    air.meet()
+    air.loss = lambda src, dst, data: rng.random() < 0.33
+    done = 0
+    tries = 0
+    for i in range(8):
+        m = air.text('A', 'B', f'lossy {i}')
+        expect(air.run(240000, lambda: m()['status'] in (DELIVERED, FAILED)), f'{i}: no final state')
+        air.run(3000)
+        got = len(air.copies('B', f'lossy {i}'))
+        expect(got <= 1, f'{i}: {got} copies')
+        if m()['status'] == DELIVERED:
+            expect(got == 1, f'{i}: called delivered, but B never got it')
+            done += 1
+        tries += m()['tries']
+    expect(done >= 4, f'only {done} of 8 delivered')
+    return air, f'{done}/8 delivered, {tries / 8:.1f} tries'
+
+
+def silence(program, seed):
+    """Nobody answers: three attempts, then "not confirmed"."""
+    air = Air(program, 'AB', ['AB'], seed)
+    air.meet()
+    air.loss = lambda src, dst, data: True
+    n = len(air.nodes['A'].sent)
+    m = air.text('A', 'B', 'anybody?')
+    expect(air.run(200000, lambda: m()['status'] == FAILED), f"state {m()['status']}")
+    expect(len(air.nodes['A'].sent) - n == 3, f"{len(air.nodes['A'].sent) - n} packets sent")
+    return air, 'failed after 3 attempts'
+
+
+def relayed(program, seed):
+    """A and C only through R: the first message floods and learns the route, the next one follows it."""
+    air = Air(program, 'ARC', ['AR', 'RC'], seed, relays='R')
+    air.meet()
+    first = air.text('A', 'C', 'first')
+    expect(air.run(120000, lambda: first()['status'] == DELIVERED), f'first: {first()}')
+    air.run(15000)
+    back = air.text('C', 'A', 'back')
+    expect(air.run(120000, lambda: back()['status'] == DELIVERED), f'back: {back()}')
+    air.run(15000)
+    second = air.text('A', 'C', 'second')
+    expect(air.run(120000, lambda: second()['status'] == DELIVERED), f'second: {second()}')
+    expect(second()['route'] == 1 and second()['hops'] == 1, f'the second message did not take the route: {second()}')
+    air.run(20000)
+    for name, text in (('C', 'first'), ('A', 'back'), ('C', 'second')):
+        expect(len(air.copies(name, text)) == 1, f'{text}: {len(air.copies(name, text))} copies')
+    return air, 'route of 1 hop learnt'
+
+
+def channel(program, seed):
+    """A channel message through a repeater: one copy each, the sender hears the repeat."""
+    air = Air(program, 'ARC', ['AR', 'RC'], seed, relays='R')
+    air.meet()
+    m = air.text('A', None, 'to all')
+    air.run(60000)
+    expect(len(air.copies('C', 'to all')) == 1 and len(air.copies('R', 'to all')) == 1, 'copies differ from one')
+    expect(m()['status'] == SENT and m()['heard'] >= 1, f'no repeat heard: {m()}')
+    return air, f"heard {m()['heard']}"
+
+
+def nocrc(program, seed):
+    """Packets whose header promises no CRC are not taken."""
+    air = Air(program, 'AB', ['AB'], seed)
+    air.nocrc = True
+    air.nodes['A'].ask('hello')
+    air.run(6000)
+    s = air.nodes['B'].status()
+    expect(s['peers'] == 0 and s['rejected'] >= 1, f'taken: {s}')
+    return air, 'dropped'
+
+
+CHECKS = [direct, listen, noise, retry, silence, relayed, channel, nocrc]
+
+
+def one(job):
+    check, program, seed = job
+    try:
+        air, text = check(program, seed)
+        air.close()
+        return True, text
+    except Failure as e:
+        return False, str(e)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('program')
+    ap.add_argument('--seeds', type=int, default=4)
+    ap.add_argument('--only')
+    ap.add_argument('-v', action='store_true')
+    a = ap.parse_args()
+    checks = [c for c in CHECKS if not a.only or c.__name__ in a.only.split(',')]
+    jobs = [(c, a.program, s) for c in checks for s in range(1, a.seeds + 1)]
+    bad = 0
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(one, jobs))
+    for c in checks:
+        mine = [(j[2], r) for j, r in zip(jobs, results) if j[0] is c]
+        failed = [(s, r[1]) for s, r in mine if not r[0]]
+        bad += len(failed)
+        print('FAIL' if failed else 'ok  ', c.__name__, '-', '; '.join(f'seed {s}: {t}' for s, t in failed) if failed
+              else ' | '.join(r[1] for _, r in mine) if a.v else mine[0][1][1])
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

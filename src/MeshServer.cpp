@@ -17,6 +17,7 @@
 #include <helpers/ClientACL.h>
 #include <helpers/CommonCLI.h>
 #include <helpers/RegionMap.h>
+#include <helpers/ReplyEchoGuard.h>
 #include <helpers/SimpleMeshTables.h>
 #include <helpers/TxtDataHelpers.h>
 #include <Mm1Packet.h>
@@ -153,7 +154,7 @@ class ServerMesh:public mesh::Mesh,public CommonCLICallbacks {
     s.batt_milli_volts=board.getBattMilliVolts();s.curr_tx_queue_len=_mgr->getOutboundTotal();s.noise_floor=_radio->getNoiseFloor();s.last_rssi=_radio->getLastRSSI();
     s.n_packets_recv=meshRadio.rxCount;s.n_packets_sent=meshRadio.txCount;s.total_air_time_secs=getTotalAirTime()/1000;s.total_up_time_secs=uptimeMillis/1000;
     s.n_sent_flood=getNumSentFlood();s.n_sent_direct=getNumSentDirect();s.n_recv_flood=getNumRecvFlood();s.n_recv_direct=getNumRecvDirect();s.err_events=_err_flags;s.last_snr=int16_t(_radio->getLastSNR()*4);
-    auto* t=(SimpleMeshTables*)getTables();s.n_direct_dups=t->getNumDirectDups();s.n_flood_dups=t->getNumFloodDups();
+    auto* t=(SimpleMeshTables*)getTables();s.n_direct_dups=min<uint32_t>(t->getNumDirectDups(),0xFFFF);s.n_flood_dups=min<uint32_t>(t->getNumFloodDups(),0xFFFF);
   }
   int telemetryReply(ClientInfo* sender,const uint8_t* payload){
     uint8_t mask=~payload[1]; // first reserved byte: inverse permission mask
@@ -174,6 +175,9 @@ class ServerMesh:public mesh::Mesh,public CommonCLICallbacks {
     mesh::Packet* p=createDatagram(type,client->id,secret,data,n);if(!p)return;
     if(client->out_path_len==OUT_PATH_UNKNOWN)sendFloodReply(p,delay,request->getPathHashSize());else sendDirect(p,client->out_path,client->out_path_len,delay);
   }
+  // Our own CLI reply sent back to us by a third party (both sides share one secret) is not a command.
+  ReplyEchoGuard ownReplies;
+  bool echoed(const uint8_t* data,size_t len) const{return ownReplies.matches(data,5+strnlen((const char*)data+5,len-5));}
   void ackTo(ClientInfo* client,uint32_t ack,mesh::Packet* request,uint32_t delay){
     if(mesh::Packet* a=createAck(ack)){if(client->out_path_len==OUT_PATH_UNKNOWN)sendFloodReply(a,delay,request->getPathHashSize());else sendDirect(a,client->out_path,client->out_path_len,delay);}
   }
@@ -257,6 +261,7 @@ class ServerMesh:public mesh::Mesh,public CommonCLICallbacks {
     // "password", and the zero-hop advert repeats every 2 hours rather than every 2 minutes.
     prefs.airtime_factor=1.0;prefs.rx_delay_base=0;prefs.tx_delay_factor=0.5f;
     snprintf(prefs.password,sizeof(prefs.password),"%08lu",(unsigned long)(esp_random()%100000000UL));
+    prefs.loop_detect=LOOP_DETECT_MINIMAL; // as stock 1.18; a saved setting stays
     prefs.advert_interval=60;prefs.flood_advert_interval=47;prefs.flood_max=64;prefs.flood_max_unscoped=64;prefs.flood_max_advert=8;
     prefs.bridge_enabled=0;prefs.bridge_delay=500;prefs.bridge_baud=115200;prefs.bridge_channel=1;
     prefs.advert_loc_policy=ADVERT_LOC_PREFS;prefs.radio_fem_rxgain=1;
@@ -369,11 +374,11 @@ class RepeaterMesh:public ServerMesh {
       else return 0;
       client=acl.putClient(sender,0);
       if(!client||senderTimestamp<=client->last_timestamp)return 0; // table full, or a replayed login
-      client->last_timestamp=senderTimestamp;client->last_activity=now();
+      client->last_timestamp=senderTimestamp;
       client->permissions=(client->permissions&~0x03)|perms;memcpy(client->shared_secret,secret,PUB_KEY_SIZE);
       if(perms!=PERM_ACL_GUEST)dirtyContactsExpiry=futureMillis(lazyContactsWrite); // keep flash writes few
     }
-    if(isFlood)client->out_path_len=OUT_PATH_UNKNOWN; // rediscover the path
+    client->last_activity=now();if(isFlood)client->out_path_len=OUT_PATH_UNKNOWN; // rediscover the path
     uint32_t stamp=getRTCClock()->getCurrentTimeUnique();memcpy(replyData,&stamp,4);
     replyData[4]=RespServerLoginOk;replyData[5]=0;replyData[6]=client->isAdmin()?1:0;replyData[7]=client->permissions;
     getRNG()->random(&replyData[8],4);replyData[12]=2;return 13; // firmware level 2
@@ -451,7 +456,7 @@ class RepeaterMesh:public ServerMesh {
       reply(client,secret,p,PAYLOAD_TYPE_RESPONSE,replyData,n,serverResponseDelay,true);
     } else if(type==PAYLOAD_TYPE_TXT_MSG&&len>5&&client->isAdmin()){ // a CLI command
       uint32_t senderTimestamp;memcpy(&senderTimestamp,data,4);uint8_t flags=data[4]>>2;
-      if((flags!=TXT_TYPE_PLAIN&&flags!=TXT_TYPE_CLI_DATA)||senderTimestamp<client->last_timestamp)return;
+      if((flags!=TXT_TYPE_PLAIN&&flags!=TXT_TYPE_CLI_DATA)||senderTimestamp<client->last_timestamp||echoed(data,len))return;
       bool retry=senderTimestamp==client->last_timestamp;client->last_timestamp=senderTimestamp;client->last_activity=now();
       data[len]=0; // the text may be zero-padded
       if(flags==TXT_TYPE_PLAIN){uint32_t ack;mesh::Utils::sha256((uint8_t*)&ack,4,data,5+strlen((char*)&data[5]),client->id.pub_key,PUB_KEY_SIZE);ackTo(client,ack,p,txtAckDelay);} // legacy CLI expects an ACK
@@ -459,7 +464,7 @@ class RepeaterMesh:public ServerMesh {
       if(!retry)handleCommand(senderTimestamp,(char*)&data[5],text);
       int n=strlen(text);if(!n)return;
       uint32_t stamp=getRTCClock()->getCurrentTimeUnique();if(stamp==senderTimestamp)stamp++; // the CLI view needs them different
-      memcpy(temp,&stamp,4);temp[4]=TXT_TYPE_CLI_DATA<<2;reply(client,secret,p,PAYLOAD_TYPE_TXT_MSG,temp,5+n,cliReplyDelay,false);
+      memcpy(temp,&stamp,4);temp[4]=TXT_TYPE_CLI_DATA<<2;ownReplies.note(temp,5+n);reply(client,secret,p,PAYLOAD_TYPE_TXT_MSG,temp,5+n,cliReplyDelay,false);
     }
   }
   bool onPeerPathRecv(mesh::Packet*,int senderIdx,const uint8_t*,uint8_t* path,uint8_t pathLen,uint8_t,uint8_t*,uint8_t) override{
@@ -468,7 +473,7 @@ class RepeaterMesh:public ServerMesh {
   }
   void onControlDataRecv(mesh::Packet* p) override{
     uint8_t type=p->payload[0]&0xf0;
-    if(type==CtlNodeDiscoverReq&&p->payload_len>=6&&!prefs.disable_fwd&&discoverLimiter.allow(now())){
+    if(type==CtlNodeDiscoverReq&&p->payload_len>=6&&!prefs.disable_fwd&&(prefs.advert_interval||prefs.flood_advert_interval)&&discoverLimiter.allow(now())){
       uint8_t filter=p->payload[1];uint32_t tag,since=0;memcpy(&tag,&p->payload[2],4);if(p->payload_len>=10)memcpy(&since,&p->payload[6],4);
       if((filter&(1<<ADV_TYPE_REPEATER))&&prefs.discovery_mod_timestamp>=since){
         bool prefixOnly=p->payload[0]&1;uint8_t data[6+PUB_KEY_SIZE];data[0]=CtlNodeDiscoverResp|ADV_TYPE_REPEATER;data[1]=p->_snr;memcpy(&data[2],&tag,4);memcpy(&data[6],self_id.pub_key,PUB_KEY_SIZE);
@@ -599,7 +604,7 @@ class RoomMesh:public ServerMesh {
     ClientInfo* client=peer(senderIdx);if(!client)return;
     if(type==PAYLOAD_TYPE_TXT_MSG&&len>5){ // a CLI command or a new post
       uint32_t senderTimestamp;memcpy(&senderTimestamp,data,4);uint8_t flags=data[4]>>2;
-      if((flags!=TXT_TYPE_PLAIN&&flags!=TXT_TYPE_CLI_DATA)||senderTimestamp<client->last_timestamp)return; // replay; retries still get ACKs
+      if((flags!=TXT_TYPE_PLAIN&&flags!=TXT_TYPE_CLI_DATA)||senderTimestamp<client->last_timestamp||echoed(data,len))return; // replay; retries still get ACKs
       bool retry=senderTimestamp==client->last_timestamp;client->last_timestamp=senderTimestamp;
       uint32_t stamp=getRTCClock()->getCurrentTimeUnique();client->last_activity=stamp;client->extra.room.push_failures=0; // pushes resume
       data[len]=0; // the text may be zero-padded
@@ -614,7 +619,7 @@ class RoomMesh:public ServerMesh {
       }
       int n=strlen((char*)&temp[5]);if(!n)return;
       if(stamp==senderTimestamp)stamp++; // the CLI view needs them different
-      memcpy(temp,&stamp,4);reply(client,secret,p,PAYLOAD_TYPE_TXT_MSG,temp,5+n,delay+serverResponseDelay,false);
+      memcpy(temp,&stamp,4);ownReplies.note(temp,5+n);reply(client,secret,p,PAYLOAD_TYPE_TXT_MSG,temp,5+n,delay+serverResponseDelay,false);
     } else if(type==PAYLOAD_TYPE_REQ&&len>=5){
       uint32_t senderTimestamp;memcpy(&senderTimestamp,data,4);if(senderTimestamp<client->last_timestamp)return; // replay
       client->last_timestamp=senderTimestamp;client->last_activity=now();client->extra.room.push_failures=0;

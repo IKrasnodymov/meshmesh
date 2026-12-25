@@ -18,6 +18,14 @@ struct ContactInfo {
   int32_t gps_lat, gps_lon;    // 6 dec places
   uint32_t sync_since;
 
+  // An all-zero key is no node: its shared secret is zero for everybody.
+  bool isEmptySlot() const {
+    for (int i = 0; i < PUB_KEY_SIZE; i++) {
+      if (id.pub_key[i] != 0) return false;
+    }
+    return true;
+  }
+
   const uint8_t* getSharedSecret(const mesh::LocalIdentity& self_id) const {
     if (!shared_secret_valid) {
       self_id.calcSharedSecret(shared_secret, id.pub_key);

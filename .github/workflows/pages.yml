@@ -60,6 +60,13 @@ jobs:
       # Checkers and sea battle: two host copies of src/Duel.cpp play whole games, with lost messages resent.
       - if: matrix.env == 'm9'
         run: KEEP=/tmp/duelsrv sh tools/ui_preview/build.sh m9 /tmp/duel-preview en && python tools/duel_check.py /tmp/duelsrv --games 4
+      # Radio exchange without boards: real MeshRadio + MeshCore nodes on a simulated SX1262 (delivery, busy channel, losses).
+      - if: matrix.env == 'm9'
+        run: |
+          JOBS=4 SANITIZE=address,undefined sh tools/mesh_sim/build.sh /tmp/meshnode
+          ASAN_OPTIONS=detect_leaks=0 python tools/mesh_sim/check.py /tmp/meshnode --seeds 3
+          g++ -std=gnu++17 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Ilib/MeshProtocol tests/protocol_test.cpp -o /tmp/protocol-test
+          /tmp/protocol-test
       # The device page in every language (made-up data, headless Chrome of the runner).
       - if: matrix.env == 'm9'
         run: |
