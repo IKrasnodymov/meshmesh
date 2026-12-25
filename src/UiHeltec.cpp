@@ -356,17 +356,17 @@ String radioValue(const Config& c,int i){
  case RowFind:{auto& s=regions::search;return regions::searching()?String(s.repeaters)+t(" rpt..."," ретр..."):s.state==regions::Search::Done?plural(s.count,"found","found","найден","найдено","найдено"):String("");}}return "";
 }
 bool radioChanged(){for(int i=0;i<RowSave;i++)if(radioValue(radioDraft,i)!=radioValue(config,i))return true;return false;}
-// The frequency digit being set: 0 - megahertz (863..870), 1..3 - the kilohertz digits.
+// The frequency digit being set: 0 - megahertz (863..870, 902..928), 1..3 - the kilohertz digits.
 void radioDigitSpan(const String& v,unsigned& from,unsigned& to){if(radioDigit==0){from=0;to=v.indexOf('.');}else{from=v.indexOf('.')+radioDigit;to=from+1;}}
 void radioStep(int dir){
  auto& d=radioDraft;
  switch(radioRow){
  case RowFreq:{long k=lroundf(d.frequency*1000);
-  if(radioDigit==0){k+=dir*1000L;if(k>=871000)k-=8000;if(k<863000)k+=8000;}
+  if(radioDigit==0){k+=dir*1000L;if(k>=929000)k=863000+k%1000;else if(k<863000)k=928000;}
   else{long unit=radioDigit==1?100:radioDigit==2?10:1;int digit=k/unit%10;k+=((digit+dir+10)%10-digit)*unit;}
-  d.frequency=constrain(k,863000L,870000L)/1000.f;break;}
+  if(radioDigit==0||(k>=863000&&k<=870000)||(k>=902000&&k<=928000))d.frequency=Config::step(k/1000.f-dir*.001f,dir);break;}
  case RowBw:{const float bw[]={62.5f,125,250,500};int i=0;while(i<3&&d.bandwidth!=bw[i])i++;d.bandwidth=bw[(i+dir+4)%4];break;}
- case RowSf:d.sf=7+(d.sf-7+dir+6)%6;break;
+ case RowSf:d.sf=MM_MIN_SF+(d.sf-MM_MIN_SF+dir+13-MM_MIN_SF)%(13-MM_MIN_SF);break;
  case RowCr:d.cr=5+(d.cr-5+dir+4)%4;break;
  case RowPower:d.power=(d.power+dir+MM_MAX_POWER+1)%(MM_MAX_POWER+1);break;
  case RowHops:d.hops=(d.hops+dir+8)%8;break;
@@ -430,7 +430,7 @@ unsigned wdOrder(unsigned* order,const wardrive::Repeater*& list){unsigned n=war
 // Actions: a screen with one action runs it on hold; several open a menu.
 enum Act {ActFormat,ActJoin,ActJoinHeard,ActWrite,ActChess,ActChessOpen,ActChessNext,ActCheckers,ActSea,ActDuelOpen,ActDuelNext,ActSound,ActRole,ActForward,ActAdvert,ActReplyOk,ActReplyAck,ActOlder,ActNewer,ActNextNode,ActNodeOk,ActResetPath,ActGps,ActPosition,ActWifi,ActBle,ActLanguage,ActBattery,ActScreen,ActContrast,ActSelfTest,ActHoming,ActNextSignal,ActStopHoming,ActResetPeak,ActCsiBeacon,ActCsiSensor,ActCalibrate,ActPetCuddle,ActPetFeed,ActPetHeal,ActPetEgg,ActPetDeath,ActPetAdopt,ActPetRelease,
   ActPeopleMinus,ActPeopleNext,ActPeopleAdd,ActPeopleDelete,ActPeopleReset,ActPeopleBle,ActPeopleWifi,ActPeopleWindow,ActPeopleRssi,ActPeoplePersonal,ActPeopleClear,ActPeopleExit,ActQuick,ActNotify,ActNotifyLed,ActNotifyWake,ActNotifyPopup,ActNotifyFailed,ActPowerOff,ActRadio,ActDiceRoll,ActDiceSaved,ActDiceNextSaved,ActDiceCount,ActDiceType,ActDiceMod,ActDiceHero,ActDiceMode,ActDiceGridMore,ActDiceGridFive,ActDiceGridRow,ActDiceGridType,ActDiceThreshold,
-  ActDicePlus1,ActDiceMinus1,ActDicePlus5,ActDiceMinus5,ActDiceNextCounter,ActDiceAddCounter,ActDiceTap,ActDiceAct,ActDicePrevBlock,ActDiceAccept,ActDiceDecline,ActDiceExit,ActRemoteLogin,ActRemoteStatus,ActTrace,ActWardriveRun,ActWardrivePing,ActWardriveView,ActWardriveNets,ActDoubleBack,ActClose};
+  ActDicePlus1,ActDiceMinus1,ActDicePlus5,ActDiceMinus5,ActDiceNextCounter,ActDiceAddCounter,ActDiceTap,ActDiceAct,ActDicePrevBlock,ActDiceAccept,ActDiceDecline,ActDiceExit,ActRemoteLogin,ActRemoteStatus,ActTrace,ActWardriveRun,ActWardrivePing,ActWardriveView,ActWardriveNets,ActDoubleBack,ActFlip,ActResend,ActClose};
 constexpr unsigned MenuMax=14;
 #if MM_DICE
 #include "UiDiceCompact.inc"
@@ -451,7 +451,8 @@ unsigned actions(Act* out){
 #endif
   out[n++]=ActAdvert;if(config.role!=RoleNormal){out[n++]=ActForward;out[n++]=ActRole;}break;
  case Messages:
-  {String name;uint8_t key[16];const ChatMessage* m=shownMessage();if(m&&channels::parseLink(m->text,name,key)&&!meshRadio.channel(channels::idOf(key)))out[n++]=ActJoin;}
+  {String name;uint8_t key[16];const ChatMessage* m=shownMessage();if(m&&channels::parseLink(m->text,name,key)&&!meshRadio.channel(channels::idOf(key)))out[n++]=ActJoin;
+   if(m&&meshRadio.canResend(*m))out[n++]=ActResend;}
   if(heardTag())out[n++]=ActJoinHeard;
 #if defined(MM_JOYSTICK)
   out[n++]=ActWrite;
@@ -505,6 +506,9 @@ unsigned actions(Act* out){
   out[n++]=ActRadio;out[n++]=ActLanguage;out[n++]=ActBattery;out[n++]=ActScreen;out[n++]=ActContrast;
 #if defined(MM_ONE_BUTTON)
   out[n++]=ActDoubleBack;
+#if defined(MM_FLIP)
+  out[n++]=ActFlip;
+#endif
 #endif
   out[n++]=ActRole;out[n++]=ActPowerOff;out[n++]=ActNotify;break;
  case PeoplePage:out[n++]=ActPeopleMinus;if(people::tally.count>1)out[n++]=ActPeopleNext;if(people::tally.count<people::Counters)out[n++]=ActPeopleAdd;out[n++]=ActPeopleReset;if(people::tally.count>1)out[n++]=ActPeopleDelete;out[n++]=ActPeopleBle;
@@ -527,7 +531,7 @@ bool keepsMenu(Act a){
 #if MM_DICE
  if(a>=ActDiceRoll&&a<=ActDiceExit)return diceKeeps(a);
 #endif
- return (a==ActPeopleDelete&&tallyArmed)||a==ActFormat||a==ActPowerOff||a==ActSound||a==ActNextSignal||a==ActOlder||a==ActNewer||a==ActNextNode||a==ActChessNext||a==ActDuelNext||a==ActLanguage||a==ActBattery||a==ActDoubleBack||a==ActScreen||a==ActContrast||a==ActPetDeath||a==ActPetRelease;}
+ return (a==ActPeopleDelete&&tallyArmed)||a==ActFormat||a==ActPowerOff||a==ActSound||a==ActNextSignal||a==ActOlder||a==ActNewer||a==ActNextNode||a==ActChessNext||a==ActDuelNext||a==ActLanguage||a==ActBattery||a==ActDoubleBack||a==ActFlip||a==ActScreen||a==ActContrast||a==ActPetDeath||a==ActPetRelease;}
 String flag(bool value){return value?t("On","Вкл"):t("Off","Выкл");}
 String actName(Act a){
  if(a>=ActPeopleMinus&&a<=ActPeopleExit){switch(a){case ActPeopleMinus:return "-1";case ActPeopleNext:return t("Next: ","Дальше: ")+people::name((people::tally.current+1)%people::tally.count);case ActPeopleAdd:return t("New counter","Новый счётчик");
@@ -538,6 +542,7 @@ String actName(Act a){
 #endif
  const ChatMessage* m=shownMessage();bool publicChat=m&&channels::isChannel(m->destination);
  switch(a){
+ case ActResend:return t("Send again","Отправить ещё раз");
  case ActQuick:return t("Quick send","Быстрая отправка");
 #if MM_WARDRIVE
  case ActWardriveRun:return wardrive::running()?t("Stop wardrive","Остановить вардрайв"):t("Start: listen + ping","Старт: приём + пинги");
@@ -566,6 +571,7 @@ String actName(Act a){
  case ActGps:return config.gps?t("Turn GPS off","Выключить GPS"):t("Turn GPS on","Включить GPS");case ActPosition:return t("Share position","Передать позицию");
  case ActWifi:return portalActive()?t("Turn Wi-Fi off","Выключить Wi-Fi"):t("Turn Wi-Fi on","Включить Wi-Fi");case ActBle:return bleActive()?t("Turn BLE off","Выключить BLE"):t("Turn BLE on","Включить BLE");
  case ActLanguage:return t("Language: ","Язык: ")+langNames[config.lang<LangCount?config.lang:0];case ActBattery:return config.batteryVolts?t("Battery: volts","Батарея: вольты"):t("Battery: percent","Батарея: проценты");
+ case ActFlip:return t("Turn the screen over","Перевернуть экран");
  case ActDoubleBack:return config.doubleBack?t("Double click: back","Двойной клик: назад"):t("Double click: off","Двойной клик: выкл.");
  case ActScreen:return t("Screen off: ","Гасить: ")+(config.dimAfter?String(config.dimAfter)+t(" s"," с"):t("never","никогда"));case ActContrast:return t("Contrast: ","Контраст: ")+String(config.brightness);
  case ActHoming:{int i=shownSignal();return t("Home in: ","Пеленг: ")+(i>=0?signalName(radar.targets[i]):String("-"));}case ActNextSignal:return t("Next signal","Следующий сигнал");
@@ -594,6 +600,7 @@ void run(Act a){
  if(a>=ActDiceRoll&&a<=ActDiceExit){diceRun(a);return;}
 #endif
  switch(a){
+ case ActResend:{const ChatMessage* m=shownMessage();bool sent=m&&meshRadio.resend(*m);notice(sent?t("Message queued","Сообщение в очереди"):t("Radio busy, retry","Радио занято, повторите"));break;}
  case ActQuick:{const ChatMessage* m=shownMessage();if(m){quickReplyTo=channels::isChannel(m->destination)?m->destination:m->outgoing?m->destination:m->source;quickReply=true;showPage(QuickPage);appOpen=true;quickIndex=1;}break;}
  case ActNotify:showPage(NotifyPage);break;
 #if MM_WARDRIVE
@@ -653,6 +660,7 @@ void run(Act a){
  case ActWifi:portalToggle();break;case ActBle:bleToggle();break;
  case ActSound:applyOne("sound",!config.sound);hardware.beep();break;
  case ActLanguage:applyOne("lang",langCodes[langStep(config.lang,1)]);break;case ActBattery:applyOne("battery_volts",!config.batteryVolts);break;
+ case ActFlip:applyOne("flip",!config.flip);break;
  case ActDoubleBack:applyOne("double_back",!config.doubleBack);break;
  case ActScreen:{const uint16_t steps[]={0,15,30,60,120,300};int i=0;while(i<5&&steps[i]!=config.dimAfter)i++;applyOne("dim_after",steps[(i+1)%6]);break;}
  case ActContrast:{const uint8_t steps[]={10,60,150,255};int i=0;while(i<3&&steps[i]<config.brightness)i++;applyOne("brightness",steps[(i+1)%4]);break;}

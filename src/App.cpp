@@ -38,7 +38,7 @@
 String statusJson() {
   StaticJsonDocument<3072> d;
   d["version"]=MESHMM_VERSION;d["revision"]=MESHMM_REVISION;
-  d["board"]=MM_BOARD_ID;d["board_name"]=MM_BOARD_NAME;d["max_power"]=MM_MAX_POWER;
+  d["board"]=MM_BOARD_ID;d["board_name"]=MM_BOARD_NAME;d["max_power"]=MM_MAX_POWER;d["sf_min"]=MM_MIN_SF;
 #if defined(MM_COMPACT)
   d["family"]="compact";d["button"]=MM_BUTTON;
 #else
@@ -152,7 +152,10 @@ String configJson(bool includeKey) {
   d["hops"]=config.hops;d["path_hash"]=config.pathHash;d["relay"]=config.relay;d["gps"]=config.gps;d["sound"]=config.sound;d["battery_volts"]=config.batteryVolts;d["lang"]=langCodes[config.lang<LangCount?config.lang:0];d["russian"]=config.lang==LangRu;d["brightness"]=config.brightness;if(includeKey)d["key"]=config.keyHex();
   d["auto_lock"]=config.autoLock;d["dim_after"]=config.dimAfter;d["lock_details"]=config.lockDetails;
   d["notify_led"]=config.notifyLed;d["notify_wake"]=config.notifyWake;d["notify_popup"]=config.notifyPopup;d["notify_failed"]=config.notifyFailed;d["notify_words"]=config.notifyWords;
-  d["utc_offset"]=config.utcOffset;d["apps"]=appsText(config.apps);d["region"]=config.region;d["net_auto"]=config.netAuto;
+  d["utc_offset"]=config.utcOffset;d["apps"]=appsText(config.apps);d["region"]=config.region;d["net_auto"]=config.netAuto;d["channel_retry"]=config.channelRetry;
+#if defined(MM_FLIP)
+  d["flip"]=config.flip;
+#endif
 #if defined(MM_ONE_BUTTON)
   d["double_back"]=config.doubleBack; // the page shows the switch only where the board has it
 #endif
@@ -173,7 +176,7 @@ String applySettings(JsonObjectConst v) {
       if(name=="frequency")next.frequency=value.as<float>();else next.bandwidth=value.as<float>();
     } else if(name=="sf"||name=="cr"||name=="power"||name=="hops"||name=="path_hash"||name=="brightness") {
       if(!value.is<int>())return "ERR integer value required";int n=value.as<int>();
-      if(name=="sf") {if(n<7||n>12)return "ERR SF 7..12";next.sf=n;}
+      if(name=="sf") {if(n<MM_MIN_SF||n>12)return "ERR SF " MM_TEXT(MM_MIN_SF) "..12";next.sf=n;}
       if(name=="cr") {if(n<5||n>8)return "ERR CR 5..8";next.cr=n;}
       if(name=="power") {if(n<0||n>MM_MAX_POWER)return "ERR power 0.." + String(MM_MAX_POWER) + " dBm";next.power=n;}
       if(name=="hops") {if(n<0||n>7)return "ERR hops 0..7";next.hops=n;}
@@ -201,13 +204,13 @@ String applySettings(JsonObjectConst v) {
     } else if(name=="lang") {
       int l=value.is<const char*>()?langFromCode(value.as<String>()):-1;
       if(l<0||!langAvailable(l)){String all;for(int i=0;i<LangCount;i++)if(langAvailable(i))all+=String(all.length()?"|":"")+langCodes[i];return "ERR lang: "+all;}next.lang=l;
-    } else if(name=="relay"||name=="gps"||name=="sound"||name=="russian"||name=="battery_volts"||name=="lock_details"||name=="notify_failed"||name=="net_auto"||name=="double_back") {
-      if(!value.is<bool>())return "ERR boolean required";bool n=value.as<bool>();if(name=="net_auto")next.netAuto=n;if(name=="double_back")next.doubleBack=n;
+    } else if(name=="relay"||name=="gps"||name=="sound"||name=="russian"||name=="battery_volts"||name=="lock_details"||name=="notify_failed"||name=="net_auto"||name=="channel_retry"||name=="double_back"||name=="flip") {
+      if(!value.is<bool>())return "ERR boolean required";bool n=value.as<bool>();if(name=="net_auto")next.netAuto=n;if(name=="flip")next.flip=n;if(name=="channel_retry")next.channelRetry=n;if(name=="double_back")next.doubleBack=n;
       if(name=="notify_failed")next.notifyFailed=n;if(name=="relay")next.relay=n;if(name=="gps")next.gps=n;if(name=="sound")next.sound=n;if(name=="battery_volts")next.batteryVolts=n;if(name=="lock_details")next.lockDetails=n;
       if(name=="russian"&&!v.containsKey("lang")&&(n||next.lang==LangRu))next.lang=n?LangRu:LangEn; // pages from before "lang": false leaves other languages alone
     } else return "ERR unknown setting: "+name;
   }
-  if(!next.valid())return "ERR invalid settings; 868 MHz range is 863..870";
+  if(!next.valid())return "ERR invalid settings; the bands are 863..870 and 902..928 MHz";
   if(!next.sameRadio(config.radio())){
     if(radioWrite==WriteTry){if(!config.trial.set())next.trial=config.radio();if(next.sameRadio(next.trial))next.trial=RadioProfile();}
     else if(radioWrite==WriteRevert)next.trial=RadioProfile();
@@ -219,7 +222,11 @@ String applySettings(JsonObjectConst v) {
   if(radioChanged&&meshRadio.busy()){config=old;return "ERR radio busy; retry";}
   if(radioChanged&&!meshRadio.applyConfig()) {config=old;meshRadio.applyConfig();return "ERR radio rejected settings; restored previous";}
   if(!config.save()){config=old;if(radioChanged)meshRadio.applyConfig();return "ERR settings storage; restored previous";}
-  meshServer.configChanged();if(strcmp(old.name,config.name))bleRename();if(old.brightness!=config.brightness)hardware.brightness(uiScreenOff()?0:config.brightness);if(old.gps!=config.gps)hardware.setGps(config.gps);
+  meshServer.configChanged();if(strcmp(old.name,config.name))bleRename();if(old.brightness!=config.brightness)hardware.brightness(uiScreenOff()?0:config.brightness);
+#if defined(MM_FLIP)
+  if(old.flip!=config.flip)hardware.flip();
+#endif
+  if(old.gps!=config.gps)hardware.setGps(config.gps);
   meshRadio.event="Settings saved";meshRadio.dirty=true;return "OK settings saved";
 }
 // Radio profiles of the networks catalogue: "radio try {frequency,bandwidth,sf,cr}" applies one for a test (not saved:
@@ -356,6 +363,11 @@ String executeCommand(const String& input) {
     String to=line.substring(5,at);uint64_t id=meshmesh::Broadcast;
     if(to!="ALL") {char* end=nullptr;id=strtoull(to.c_str(),&end,16);if(!id || !end || *end || to.length()>16)return "ERR node ID";}
     return meshRadio.sendMessage(line.substring(at+1),id)?"OK message queued":"ERR message rejected";
+  }
+  if(line.startsWith("resend ")){ // a message of the history once more: SESSION ID as in "messages"
+    char* end=nullptr;uint32_t session=strtoul(line.c_str()+7,&end,10),id=strtoul(end,&end,10);const ChatMessage* m=*end?nullptr:meshRadio.find(id,session);
+    if(!m)return "ERR resend SESSION ID: no such message";if(!meshRadio.canResend(*m))return "ERR resend: only an undelivered message";
+    return meshRadio.resend(*m)?"OK message queued":"ERR message rejected";
   }
   if(line.startsWith("set autoadd ")){
     const char* value=line.c_str()+12;char* end;

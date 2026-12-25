@@ -1,5 +1,18 @@
 # MeshMesh verification
 
+> **0.35.0 / Android 0.24.0: channel repeat, "Send again", search, countries** (25 December 2026). A channel message whose repeat was not
+> heard goes out once more as the same packet; an undelivered one is sent by hand (`resend SESSION ID`, page, screens); search in
+> chats on the page; 902–928 MHz, SF5–6 and a country list; screen turned over (`docs/en/channels.md`, `docs/en/networks.md`, `docs/en/boards.md`).
+> **Checked:** `tools/mesh_sim`, 11 scenarios: the repeater missed a message, and the second packet is byte for byte the same with one
+> copy at the recipients; the sender does not hear the repeat, and no second copy is shown; no repeat without repeaters; `resend` of
+> a direct and a channel message; exchange at SF5 and SF6. `tools/ui_preview` scenarios of five interfaces, with sending again on M9, Heltec and
+> T114. The page in Chromium with `tools/web_demo.py` and substituted answers: search and the jump to a message, the button, the
+> fallback for older firmware, choosing a country and saving. All 18 boards build. Chinese images: T114 702696 bytes of 712704, GAT562 683772;
+> without switching off the unused USB classes of the nRF52 (video, MIDI, HID, disk, WebUSB) the Chinese T114 did not fit (713720). The simulator also
+> passes on Linux with ASan and UBSan, as in CI. Android tests and the release build pass.
+> **Not checked:** nothing on hardware, no boards were on USB: neither the USB port, the 1200-baud touch and updating of the nRF52 without the extra USB classes, nor the repeat and `resend` on air, nor 902–928 MHz and SF5–6 on
+> real transceivers, nor the turned OLED and TFT, nor the app on a phone. Native speakers have not read the translations.
+
 > **0.34.1: more reliable radio** (25 December 2026). The busy-channel check before sending never worked on the SX1262
 > before this version: RadioLib leaves only the enabled flags in the register, the preamble flag was not enabled, and a board
 > could start sending over a packet it was receiving. The flag is now enabled, and a preamble and a header have deadlines

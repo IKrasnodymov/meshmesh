@@ -2054,6 +2054,11 @@
   "ru": "Наберите текст и нажмите OK",
   "text": "Scrivi e premi OK per inviare"
  },
+ "108badf0": {
+  "en": "Send again",
+  "ru": "Отправить ещё раз",
+  "text": "Invia di nuovo"
+ },
  "89d27660": {
   "en": "Message...",
   "ru": "Сообщение...",
@@ -7273,6 +7278,11 @@
   "en": "Battery: percent",
   "ru": "Батарея: проценты",
   "text": "Batteria: percento"
+ },
+ "e4af6de1": {
+  "en": "Turn the screen over",
+  "ru": "Перевернуть экран",
+  "text": "Capovolgi lo schermo"
  },
  "4333345c": {
   "en": "Double click: back",

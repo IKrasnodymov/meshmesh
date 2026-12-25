@@ -277,16 +277,16 @@ class MeshCoreBackend:public BaseChatMesh {
  int calcRxDelay(float,uint32_t) const override{return 0;}
  void logTx(mesh::Packet* packet,int) override{
   owner.txCount++;uint8_t hash[8];packet->calculatePacketHash(hash);uint32_t id;memcpy(&id,hash,4);
-  bool own=false;for(auto& p:owner.pending)if(p.active&&p.started&&p.hash==id){if(p.probe)wardrive::probeSent(p.message.id,id);owner.status(p.message.id,ChatMessage::Sent);own=true;if(::channels::isChannel(p.message.destination))p.active=false;}
+  bool own=false;for(auto& p:owner.pending)if(p.active&&p.started&&p.hash==id){if(p.probe)wardrive::probeSent(p.message.id,id);owner.status(p.message.id,ChatMessage::Sent);own=true;if(::channels::isChannel(p.message.destination)){p.active=false;p.again=config.channelRetry&&!p.probe&&!p.repeat&&owner.repeaterAt&&millis()-owner.repeaterAt<MeshRadio::RepeaterFresh?max(1UL,(unsigned long)(millis()+MeshRadio::EchoWait)):0;if(p.repeat)notifications::waitAgain(id);}}
   if(!own)for(auto& f:forwarded)if(f.at&&millis()-f.at<60000&&!memcmp(f.hash,hash,8)){owner.relayed++;f.at=0;break;}owner.dirty=true;
  }
- void logTxFail(mesh::Packet* packet,int) override{uint8_t hash[8];packet->calculatePacketHash(hash);uint32_t id;memcpy(&id,hash,4);for(auto& p:owner.pending)if(p.active&&p.hash==id){p.active=false;owner.status(p.message.id,ChatMessage::Failed,true);}owner.radioError=owner.radioError?owner.radioError:RADIOLIB_ERR_TX_TIMEOUT;owner.event="Radio TX error "+String(owner.radioError);owner.dirty=true;}
+ void logTxFail(mesh::Packet* packet,int) override{uint8_t hash[8];packet->calculatePacketHash(hash);uint32_t id;memcpy(&id,hash,4);for(auto& p:owner.pending)if(p.active&&p.hash==id)owner.failed(p,true);owner.radioError=owner.radioError?owner.radioError:RADIOLIB_ERR_TX_TIMEOUT;owner.event="Radio TX error "+String(owner.radioError);owner.dirty=true;}
  // Only the joined channels match (the free table slots would match their own hash byte).
  int searchChannelsByHash(const uint8_t* hash,mesh::GroupChannel dest[],int max) override{
   int n=0;for(unsigned i=0;i<owner.channelCount&&n<max;i++){ChannelDetails d;if(getChannel(i,d)&&d.channel.hash[0]==hash[0])dest[n++]=d.channel;}return n;
  }
  mesh::DispatcherAction onRecvPacket(mesh::Packet* pkt) override{
-  uint8_t type=pkt->getPayloadType();
+  uint8_t type=pkt->getPayloadType();if(pkt->isRouteFlood()&&pkt->getPathHashCount())owner.repeaterAt=max(1UL,(unsigned long)millis());
 #if MM_WARDRIVE
   if(wardrive::running()){uint8_t hash[MAX_HASH_SIZE];pkt->calculatePacketHash(hash);uint32_t id;memcpy(&id,hash,4);wardrive::heard(id,type,pkt->isRouteFlood(),pkt->path_len,pkt->path,pkt->payload,pkt->payload_len,owner.lastSnr,owner.lastRssi);}
 #endif
@@ -355,7 +355,7 @@ class MeshCoreBackend:public BaseChatMesh {
     if(viaPath){sendDirect(packet,c->out_path,c->out_path_len);wait.due=millis()+calcDirectTimeoutMillisFor(airtime,c->out_path_len);}else{floodKey(packet,0,wait.scoped,wait.scopeKey);wait.due=millis()+calcFloodTimeoutMillisFor(airtime);}}
   }
   if(!packet)return false;
-  if(::channels::isChannel(wait.message.destination)){uint8_t hash[8];packet->calculatePacketHash(hash);memcpy(&wait.hash,hash,4);wait.route[0]=ChatMessage::RouteFlood;wait.hops[0]=255;floodKey(packet,0,wait.scoped,wait.scopeKey);wait.due=millis()+45000;}
+  if(::channels::isChannel(wait.message.destination)){uint8_t hash[8];packet->calculatePacketHash(hash);memcpy(&wait.hash,hash,4);wait.route[attempt]=ChatMessage::RouteFlood;wait.hops[attempt]=255;floodKey(packet,0,wait.scoped,wait.scopeKey);wait.due=millis()+45000;}
   {Peer* p=::channels::isChannel(wait.message.destination)?nullptr:owner.contact(wait.message.destination);ContactInfo* c=p&&wait.route[attempt]==ChatMessage::RouteDirect?lookupContactByPubKey(p->publicKey,32):nullptr;
    owner.track(wait,attempt,false,c?c->out_path_len:255,c?c->out_path:nullptr);}wait.started=true;wait.attempts++;return true;
  }
@@ -426,7 +426,7 @@ void MeshRadio::begin(){
 bool MeshRadio::busy() const{return transmitting||corePool.getOutboundTotal()>0;}
 void MeshRadio::flush(){if(core)core->flush();meshServer.flush();if(echoDue){echoDue=millis();tickEchoes();}}
 void MeshRadio::sleep(){if(ready)radio.sleep();ready=false;}
-void MeshRadio::cancelPending(){for(auto& p:pending)if(p.active){status(p.message.id,ChatMessage::Failed);p.active=false;}while(corePool.getOutboundTotal()){auto* packet=corePool.removeOutboundByIdx(0);corePool.free(packet);}}
+void MeshRadio::cancelPending(){for(auto& p:pending){if(p.active)failed(p);p.again=0;}while(corePool.getOutboundTotal()){auto* packet=corePool.removeOutboundByIdx(0);corePool.free(packet);}}
 namespace {uint32_t recalAt=0;bool recalFailed=false;}
 bool MeshRadio::applyConfig(){
  if(transmitting)return false;netfind::cancel();tuned=RadioProfile();cancelPending();return startRadio(false);
@@ -478,10 +478,41 @@ uint32_t MeshRadio::queue(const String& text,uint64_t destination,bool game,bool
  size_t n=text.length();if(!ready||!core||!config.bootCounter||!n||n>messageLimit(destination)||!meshmesh::validUtf8((const uint8_t*)text.c_str(),n)||!destination||destination==nodeId){event="Message: invalid or radio offline";dirty=true;return false;}
  if(channels::isChannel(destination)){if(channelIndex(destination)<0){event="Not a joined channel";dirty=true;return false;}}
  else{auto* p=contact(destination);if(!p||(p->type!=ADV_TYPE_CHAT&&p->type!=ADV_TYPE_ROOM)){event="Send advert and discover chat contact first";dirty=true;return false;}} // a room takes posts
- Pending* slot=nullptr;for(auto& wait:pending)if(!wait.active){slot=&wait;break;}if(!slot){event="Waiting for ACKs";dirty=true;return false;}
- auto& wait=*slot;wait={};wait.active=true;auto& m=wait.message;m.source=nodeId;m.destination=destination;m.session=config.bootCounter;m.id=++sequence;m.timestamp=time(nullptr);m.outgoing=true;m.status=ChatMessage::Queued;strcpy(m.name,config.name);strcpy(m.text,text.c_str());m.game=game;wait.probe=probe;wait.scoped=scopeKey(channels::isChannel(destination)?channelIndex(destination):-1,wait.scopeKey);wait.wireTimestamp=coreRtc.getCurrentTimeUnique();if(!core->reserveStamp(wait.wireTimestamp)){wait.active=false;event="MeshCore timestamp storage error";dirty=true;return 0;}if(game){dirty=true;return m.id;}addMessage(m);event=channels::isChannel(destination)?"Queued: broadcast":"Queued: waiting for delivery";return m.id;
+ Pending* slot=freeSlot();if(!slot){event="Waiting for ACKs";dirty=true;return false;}
+ auto& wait=*slot;wait={};wait.active=true;auto& m=wait.message;m.source=nodeId;m.destination=destination;m.session=config.bootCounter;m.id=++sequence;m.timestamp=time(nullptr);m.outgoing=true;m.status=ChatMessage::Queued;strcpy(m.name,config.name);strcpy(m.text,text.c_str());m.game=game;wait.probe=probe;wait.scoped=scopeKey(channels::isChannel(destination)?channelIndex(destination):-1,wait.scopeKey);wait.wireTimestamp=coreRtc.getCurrentTimeUnique();if(!core->reserveStamp(wait.wireTimestamp)){wait.active=false;event="MeshCore timestamp storage error";dirty=true;return 0;}m.wire=wait.wireTimestamp;if(game){dirty=true;return m.id;}addMessage(m);event=channels::isChannel(destination)?"Queued: broadcast":"Queued: waiting for delivery";return m.id;
 }
-void MeshRadio::status(uint32_t id,ChatMessage::Status value,bool txError){for(auto& p:pending)if(p.message.game&&p.message.id==id){if(p.probe){if(value==ChatMessage::Failed)wardrive::probeFailed(id);return;}if(!dicer.delivery(id,value)&&!tour::net.delivery(id,value)&&!duels.delivery(id,value))chessNet.delivery(id,value);return;}for(unsigned i=0;i<historyCount;i++)if(history[i].protocol==2&&history[i].outgoing&&history[i].source==nodeId&&history[i].session==config.bootCounter&&history[i].id==id){if(history[i].status==ChatMessage::Delivered||history[i].status==value)return;history[i].status=value;notifications::emit(txError?notifications::TxError:value==ChatMessage::Delivered?notifications::Confirmed:value==ChatMessage::Failed?notifications::Unconfirmed:notifications::Transmitted,history[i]);persist(history[i]);dirty=true;break;}}
+// A slot for a new message: a free one, else one that only waits to repeat a channel message.
+MeshRadio::Pending* MeshRadio::freeSlot(){Pending* waiting=nullptr;for(auto& p:pending)if(!p.active){if(!p.again)return &p;if(!waiting||int32_t(p.again-waiting->again)<0)waiting=&p;}return waiting;}
+// The second sending of a channel message changes nothing when it does not come out: the first one was sent.
+void MeshRadio::failed(Pending& p,bool txError){p.active=false;if(!p.repeat)status(p.message.id,ChatMessage::Failed,txError);}
+const ChatMessage* MeshRadio::find(uint32_t id,uint32_t session) const{for(unsigned i=0;i<historyCount;i++)if(history[i].id==id&&history[i].session==session&&history[i].outgoing&&history[i].protocol==2)return &history[i];return nullptr;}
+bool MeshRadio::canResend(const ChatMessage& m) const{
+ if(!m.outgoing||m.protocol!=2||m.source!=nodeId||historyProtected(m))return false;
+ if(m.status==ChatMessage::Failed)return !channels::isChannel(m.destination)||channelIndex(m.destination)>=0;
+ // Sent to a channel, and no repeat heard for as long as one may take.
+ return channels::isChannel(m.destination)&&channelIndex(m.destination)>=0&&!m.heard&&m.status==ChatMessage::Sent&&uint32_t(time(nullptr))-m.timestamp>=30;
+}
+bool MeshRadio::resend(const ChatMessage& message){
+ if(!canResend(message))return false;
+ if(message.session!=config.bootCounter||!message.wire)return sendMessage(message.text,message.destination);
+ for(auto& p:pending)if(!p.active&&p.message.id==message.id)p.again=0;
+ Pending* slot=ready&&core?freeSlot():nullptr;if(!slot){event="Waiting for ACKs";dirty=true;return false;}
+ bool toChannel=channels::isChannel(message.destination);auto& wait=*slot;wait={};wait.message=message;
+ wait.scoped=scopeKey(toChannel?channelIndex(message.destination):-1,wait.scopeKey);
+ // A direct message needs a new packet: the nodes drop the one they have seen without an ACK.
+ wait.wireTimestamp=toChannel?message.wire:coreRtc.getCurrentTimeUnique();
+ if(!toChannel&&!core->reserveStamp(wait.wireTimestamp)){event="MeshCore timestamp storage error";dirty=true;return false;}
+ wait.message.wire=wait.wireTimestamp;wait.active=true;
+ for(unsigned i=0;i<historyCount;i++)if(history[i].outgoing&&history[i].session==message.session&&history[i].id==message.id)history[i].wire=wait.wireTimestamp;
+ status(wait.message.id,ChatMessage::Queued);event=toChannel?"Queued: broadcast":"Queued: waiting for delivery";dirty=true;return true;
+}
+void MeshRadio::repeatUnheard(uint32_t now){
+ for(auto& p:pending)if(!p.active&&p.again&&int32_t(now-p.again)>=0&&!busy()){
+  p.again=0;const ChatMessage* m=find(p.message.id,p.message.session);if(!m||m->heard)continue;
+  p.repeat=true;p.started=false;p.active=true;p.due=now+45000;
+ }
+}
+void MeshRadio::status(uint32_t id,ChatMessage::Status value,bool txError){for(auto& p:pending)if(p.message.game&&p.message.id==id){if(p.probe){if(value==ChatMessage::Failed)wardrive::probeFailed(id);return;}if(!dicer.delivery(id,value)&&!tour::net.delivery(id,value)&&!duels.delivery(id,value))chessNet.delivery(id,value);return;}for(unsigned i=0;i<historyCount;i++)if(history[i].protocol==2&&history[i].outgoing&&history[i].source==nodeId&&history[i].session==config.bootCounter&&history[i].id==id){if(history[i].status==ChatMessage::Delivered||history[i].status==value)return;history[i].status=value;if(value!=ChatMessage::Queued)notifications::emit(txError?notifications::TxError:value==ChatMessage::Delivered?notifications::Confirmed:value==ChatMessage::Failed?notifications::Unconfirmed:notifications::Transmitted,history[i]);persist(history[i]);dirty=true;break;}}
 // Route of an outgoing message: the current attempt, or the one that got the ACK. Saved with the next status.
 // The path: the route of a direct attempt, the one returned with a flood delivery; copies match the attempt's packet.
 void MeshRadio::track(const Pending& wait,unsigned attempt,bool delivered,uint8_t pathLen,const uint8_t* path){
@@ -550,8 +581,9 @@ void MeshRadio::tick(){
  if(ready&&!busy()&&now-lastRxAt>=600000&&now-recalAt>=600000)recalibrate();
  if(!ready)return;if(meshServer.running()){meshServer.tick();return;}if(!core)return;core->tick();remote::tick();regions::tick();netfind::tick();now=millis();
  if(netfind::running())return; // our messages wait for the saved profile
- for(auto& p:pending)if(p.active){if(!p.started){if(!busy()&&!core->startMessage(p)){p.active=false;status(p.message.id,ChatMessage::Failed);}break;}if(int32_t(now-p.due)>=0&&!busy()){if(p.app){p.active=false;continue;} // the app retries itself
-  if(p.attempts>=3||channels::isChannel(p.message.destination)){p.active=false;status(p.message.id,ChatMessage::Failed);if(!p.message.game)event="No delivery ACK";if(!channels::isChannel(p.message.destination)){Peer* c=contact(p.message.destination);if(c&&c->pathLength!=255)resetPath(c->id);}}else if(!core->startMessage(p)){p.active=false;status(p.message.id,ChatMessage::Failed);}}}
+ repeatUnheard(now);
+ for(auto& p:pending)if(p.active){if(!p.started){if(!busy()&&!core->startMessage(p))failed(p);break;}if(int32_t(now-p.due)>=0&&!busy()){if(p.app){p.active=false;continue;} // the app retries itself
+  if(p.attempts>=3||channels::isChannel(p.message.destination)){failed(p);if(!p.message.game&&!p.repeat)event="No delivery ACK";if(!channels::isChannel(p.message.destination)){Peer* c=contact(p.message.destination);if(c&&c->pathLength!=255)resetPath(c->id);}}else if(!core->startMessage(p))failed(p);}}
  if(autoHelloDue&&int32_t(now-autoHelloDue)>=0&&!busy()){if(sendHello())autoHelloDue=0;else autoHelloDue=now+5000;}
 }
 bool MeshRadio::selfTest(){const mesh::LocalIdentity* self=selfIdentity(core);if(!self||(core&&!core->identitySaved)||!mesh::Utils::selfTestAES())return false;const uint8_t text[]="MeshCore: Привет";uint8_t signature[64];self->sign(signature,text,sizeof(text)-1);if(!self->verify(signature,text,sizeof(text)-1))return false;signature[0]^=1;if(self->verify(signature,text,sizeof(text)-1))return false;uint8_t secret[32]={},cipher[64],plain[64];esp_fill_random(secret,32);int n=mesh::Utils::encryptThenMAC(secret,cipher,text,sizeof(text)-1);int len=mesh::Utils::MACThenDecrypt(secret,plain,cipher,n);if(len<int(sizeof(text)-1)||memcmp(text,plain,sizeof(text)-1))return false;cipher[n-1]^=1;if(mesh::Utils::MACThenDecrypt(secret,plain,cipher,n))return false;SHA256 hmac;hmac.resetHMAC(secret,32);hmac.update(cipher+2,n-3);hmac.finalizeHMAC(secret,32,cipher,2);if(mesh::Utils::MACThenDecrypt(secret,plain,cipher,n-1))return false;return meshmesh::validUtf8(text,sizeof(text)-1);}

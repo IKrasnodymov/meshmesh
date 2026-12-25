@@ -52,6 +52,7 @@ struct ChatMessage {
   // RAM only. uptime: the second of this boot it was recorded in while the clock was not set (timestamp 0);
   // the time is filled in when the clock is set. seen: an incoming one read on the screen.
   uint32_t uptime=0;bool seen=false;
+  uint32_t wire=0; // RAM only: the timestamp its packets carry, for resend(); 0: sent before this boot
 };
 // A channel heard on air that this node has not joined: its hash byte and, when a common or probed
 // hashtag opened one of its packets, that name.
@@ -106,6 +107,10 @@ class MeshRadio {
   // Power off (Power.cpp): delayed writes now, then the transceiver sleeps until the next boot.
   void flush();void sleep();
   bool sendMessage(const String& text,uint64_t destination=meshmesh::Broadcast);
+  // Once more: a failed direct message, or a channel message nobody was heard passing on. Of this boot: the same
+  // history entry (a channel message as the very same packet, so the nodes that got it drop the copy); an older one:
+  // a new message. canResend: such a message and nothing of it is waiting.
+  bool canResend(const ChatMessage& m) const;bool resend(const ChatMessage& m);const ChatMessage* find(uint32_t id,uint32_t session) const;
   uint32_t sendGame(const String& text,uint64_t destination); // message ID for delivery, 0 when refused
   // A wardrive ping (Wardrive.h): a channel message kept out of the history; its packet hash goes to wardrive.
   uint32_t sendProbe(const String& text,uint64_t channel);
@@ -133,8 +138,14 @@ class MeshRadio {
   // app: sent for a companion app, which retries itself: one attempt with its timestamp and attempt byte.
   bool app=false;uint8_t appAttempt=0;
   bool probe=false; // a wardrive ping
+  // A channel message nobody was heard passing on goes out once more, as the same packet (config.channelRetry).
+  // again: when to look, set once it was sent; the slot is free meanwhile (active is false). repeat: the second time.
+  uint32_t again=0;bool repeat=false;
   // Its region, fixed when queued (an app may choose another right after): scoped - with scopeKey.
   bool scoped=false;uint8_t scopeKey[16]={};} pending[4];
+  static constexpr uint32_t EchoWait=20000,RepeaterFresh=3600000;
+  uint32_t repeaterAt=0; // the last flood packet that came through a repeater: without one near there is nothing to wait for
+  Pending* freeSlot();void failed(Pending& p,bool txError=false);void repeatUnheard(uint32_t now);
   uint32_t sequence=0,autoHelloDue=0;
   bool transmitting=false;
   ChannelSense sense;bool receivingNow(); // a packet is arriving, or a received one is not read yet

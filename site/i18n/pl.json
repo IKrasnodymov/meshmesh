@@ -306,7 +306,7 @@
  "net.already": "Płytka ma już te ustawienia",
  "net.previous": "Przywróć poprzednie ({radio})",
  "net.disconnect": "Odłącz",
- "net.outOfRange": "MeshMesh działa w zakresie 863–870 MHz: tej sieci nie można zapisać na płytce z MeshMesh.",
+ "net.outOfRange": "MeshMesh działa w zakresie 863–870 / 902–928 MHz: tej sieci nie można zapisać na płytce z MeshMesh.",
  "net.badBandwidth": "MeshMesh obsługuje pasmo 62.5, 125, 250 lub 500 kHz.",
  "net.noCatalogue": "Brak katalogu: naciśnij „Aktualizuj katalog” (potrzebny internet).",
  "net.more": "Pokaż więcej ({n})",
@@ -366,5 +366,11 @@
  "shot.m9-home-folder": "Menu z folderem „Gry”",
  "shot.heltec-checkers-move": "Warcaby jednym przyciskiem: proponowany ruch",
  "shot.heltec-sea-hunt": "Statki na OLED: dobij trafiony statek",
- "doc.games": "Warcaby, statki, foldery"
+ "doc.games": "Warcaby, statki, foldery",
+ "f.resend.t": "Wiadomości, które docierają",
+ "f.resend.d": "Płytka nasłuchuje przed nadaniem i czeka, gdy odbiera inny pakiet. Wiadomość w kanale, której nie przekazał żaden przekaźnik, sama trafia w eter jeszcze raz jako ten sam pakiet, więc nikt nie zobaczy jej podwójnie. Wiadomość, która nie dotarła, ma przycisk „Wyślij ponownie” na stronie, w aplikacji i na ekranach. Strona i aplikacja przeszukują też czaty, a poza Europą ustawienia swojego kraju wybiera się z listy (863–870 i 902–928 MHz).",
+ "shot.m9-chat-resend": "M9: OK wysyła ponownie niedostarczoną wiadomość",
+ "shot.heltec-resend-menu": "Jeden przycisk: „Wyślij ponownie” w menu wiadomości",
+ "shot.web-again": "Strona i aplikacja: niedostarczona wiadomość",
+ "shot.web-search": "Strona i aplikacja: wyszukiwanie we wszystkich czatach"
 }

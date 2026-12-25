@@ -105,7 +105,7 @@ static void scenario(){
 #if defined(MM_NO_WIFI)
   if(!strcmp(n,"wifi"))continue; // nRF52 (T114): no Wi-Fi screen
 #endif
-  go(n);shot((std::string("heltec-")+n).c_str());if(!strcmp(n,"radar")){key(0xa3);shot("heltec-radar-menu");key(13);key(13);key(0xa3);for(int i=0;i<4;i++)tick();shot("heltec-homing");key(0xa3);key(0xa3);}if(!strcmp(n,"messages")){key(0xa3);shot("heltec-messages-menu");key(13);key(13);key(0xa3);shot("heltec-messages-older");key(13);key(13);key(0xa3);}if(!strcmp(n,"wifi")){key(0xa3);shot("heltec-wifi-on");}
+  go(n);shot((std::string("heltec-")+n).c_str());if(!strcmp(n,"radar")){key(0xa3);shot("heltec-radar-menu");key(13);key(13);key(0xa3);for(int i=0;i<4;i++)tick();shot("heltec-homing");key(0xa3);key(0xa3);}if(!strcmp(n,"messages")){{auto& m=meshRadio.history[meshRadio.historyCount-1];auto was=m;m.outgoing=true;m.source=meshRadio.nodeId;strcpy(m.text,"Жду у входа");m.status=ChatMessage::Failed;key(0xa3);shot("heltec-resend-menu");key(0xa3);if(m.status!=ChatMessage::Queued){printf("FAIL send again: status %d\n",int(m.status));exit(1);}m=was;for(int i=0;i<11&&uiStatus().indexOf("\"menu\":true")>=0;i++)tick();}key(0xa3);shot("heltec-messages-menu");key(13);key(13);key(0xa3);shot("heltec-messages-older");key(13);key(13);key(0xa3);}if(!strcmp(n,"wifi")){key(0xa3);shot("heltec-wifi-on");}
   if(!strcmp(n,"ble")){for(int i=0;i<2&&!bleActive();i++)key(0xa3);if(!bleActive()){printf("FAIL BLE on\n");exit(1);}if(uiStatus().indexOf("\"menu\":true")>=0)key(0x86);shot("heltec-ble-on");for(int i=0;i<2&&bleActive();i++)key(0xa3);if(uiStatus().indexOf("\"menu\":true")>=0)key(0x86);} // the MeshCore- name and the PIN
   key(13);}
  {ChatMessage m;m.source=0xA1B2C3D40000ULL;m.destination=meshRadio.nodeId;strcpy(m.name,"Heltec V4");strcpy(m.text,"Как слышно? 😀 Жду на точке через 5 минут 👍❤️🔥");m.timestamp=time(nullptr);m.id=77;meshRadio.history[meshRadio.historyCount++]=m;notifications::incoming(m);}shot("heltec-popup");
@@ -138,6 +138,10 @@ static void scenario(){
  for(int i=0;i<4;i++)key(0xb6);key(13);shot("chat-invite");key(0xb4);shot("chat-invite-joined");key(0x86);
  if(!meshRadio.channel(channels::idOf(meshRadio.channelList[3].secret))||strcmp(meshRadio.channelList[3].name,"Походы")){printf("FAIL invitation not joined\n");exit(1);}
  for(int i=0;i<6;i++)key(0xb6);key(13);shot("chat");
+ // An undelivered message at the end of the chat: OK with an empty line sends it again.
+ {int i=meshRadio.historyCount;while(--i>=0&&!(meshRadio.history[i].outgoing&&!channels::isChannel(meshRadio.history[i].destination)));
+  auto& m=meshRadio.history[max(0,i)];auto was=m.status;m.status=ChatMessage::Failed;shot("chat-resend");key(13);
+  if(m.status!=ChatMessage::Queued){printf("FAIL send again: status %d\n",int(m.status));exit(1);}m.status=was;tick();}
  for(char ch:std::string("Privet! Kak dela? 5to novogo @ 5"))key(ch);key(0xb7);shot("compose");key(0xa3);shot("layout");key(0x86);key(0x86);key(0x86);
  key(0x85);shot("map");key(0xb7);key(0xb6);shot("map-browse");key('L');shot("library");key(0x86);
  key(0x82);key(0xb7);key(0xb7);key(13);shot("nodes");key(13);shot("node");key(0xb7);key(0xb7);key(0xb7);key(13);shot("node-forget");key(0x86);key(0x86);

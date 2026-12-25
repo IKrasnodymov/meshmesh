@@ -306,7 +306,7 @@
  "net.already": "The board already has these settings",
  "net.previous": "Return the previous ones ({radio})",
  "net.disconnect": "Disconnect",
- "net.outOfRange": "MeshMesh works in 863–870 MHz: this network cannot be written to a MeshMesh board.",
+ "net.outOfRange": "MeshMesh works in 863–870 / 902–928 MHz: this network cannot be written to a MeshMesh board.",
  "net.badBandwidth": "MeshMesh supports a bandwidth of 62.5, 125, 250 or 500 kHz.",
  "net.noCatalogue": "No catalogue: press “Update the catalogue” (needs internet).",
  "net.more": "Show more ({n})",
@@ -366,5 +366,11 @@
  "shot.m9-home-folder": "The menu with the Games folder",
  "shot.heltec-checkers-move": "Checkers with one button: the move offered",
  "shot.heltec-sea-hunt": "Sea battle on an OLED: finish the hit ship",
- "doc.games": "Checkers, sea battle, folders"
+ "doc.games": "Checkers, sea battle, folders",
+ "f.resend.t": "Messages that get through",
+ "f.resend.d": "The board listens before it sends and waits while another packet is arriving. A channel message that no repeater was heard passing on goes on air once more by itself, as the same packet, so nobody sees it twice. A message that did not arrive has a Send again button on the page, in the app and on the screens. The page and the app also search your chats, and outside Europe a board takes its country's settings from a list (863–870 and 902–928 MHz).",
+ "shot.m9-chat-resend": "M9: OK sends an undelivered message again",
+ "shot.heltec-resend-menu": "One button: Send again in the message menu",
+ "shot.web-again": "Page and app: an undelivered message",
+ "shot.web-search": "Page and app: search in all chats"
 }

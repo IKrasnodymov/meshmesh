@@ -4,13 +4,14 @@
 //   step MS                    run for MS milliseconds; prints the events, then "."
 //   air HEX START END SNR [bad|nocrc]   a packet that began to arrive at START and ends at END
 //   noise                      a false preamble
-//   set KEY VALUE | hello | text TO TEXT... | forget | status
+//   sf N | hello | text TO TEXT... | resend ID | forget | status
 // Events: "tx HEX START END", "msg {JSON}" for each change of the history.
 #include <iostream>
 #include <sstream>
 #include <random>
 #include <string>
 #include <map>
+#include <vector>
 #include "App.h"
 #include "Hardware.h"
 #include "MeshRadio.h"
@@ -43,7 +44,10 @@ static std::string hex(const std::vector<uint8_t>& b){static const char* d="0123
 static std::map<uint32_t,std::string> shown;
 static void events(){
   auto& r=meshRadio.radio;if(r.sendNew){r.sendNew=false;std::cout<<"tx "<<hex(r.sending)<<" "<<r.sendStart<<" "<<r.sendEnd<<"\n";}
-  for(unsigned i=0;i<meshRadio.historyCount;i++){auto& m=meshRadio.history[i];StaticJsonDocument<1024> d;
+  for(unsigned i=0;i<meshRadio.historyCount;i++){auto& m=meshRadio.history[i];
+    // This runs every millisecond: the JSON only for a record whose bytes differ from the last look.
+    static std::vector<std::vector<char>> seen;if(seen.size()<=i)seen.resize(i+1);const char* raw=(const char*)&m;
+    if(seen[i].size()==sizeof m&&!memcmp(seen[i].data(),raw,sizeof m))continue;seen[i].assign(raw,raw+sizeof m);StaticJsonDocument<1024> d;
     d["id"]=m.id;d["out"]=m.outgoing;d["from"]=meshRadio.idText(m.source);d["to"]=meshRadio.idText(m.destination);d["name"]=m.name;d["text"]=m.text;d["status"]=int(m.status);d["tries"]=m.tries;d["heard"]=m.heard;d["route"]=int(m.route);d["hops"]=m.hops;
     String s;serializeJson(d,s);auto& old=shown[m.id];if(old!=s.c_str()){old=s.c_str();std::cout<<"msg "<<now_<<" "<<old<<"\n";}}
 }
@@ -57,8 +61,10 @@ int main(int argc,char** argv){
     if(c=="step"){unsigned ms;in>>ms;while(ms--){now_++;meshRadio.radio.tick();meshRadio.tick();notifications::tick();events();}}
     else if(c=="air"){SX1262::Air a;std::string h,flag;in>>h>>a.start>>a.end>>a.snr>>flag;for(size_t i=0;i+1<h.size();i+=2)a.data.push_back(uint8_t(strtoul(h.substr(i,2).c_str(),nullptr,16)));a.crcBad=flag=="bad";a.noCrc=flag=="nocrc";meshRadio.radio.arrive(a);}
     else if(c=="noise")meshRadio.radio.noise();
+    else if(c=="sf"){int n;in>>n;config.sf=n;std::cout<<"ok "<<meshRadio.applyConfig()<<"\n";}
     else if(c=="hello")std::cout<<"ok "<<meshRadio.sendHello()<<"\n";
     else if(c=="text"){std::string to,text;in>>to;std::getline(in,text);text.erase(0,1);uint64_t id=to=="public"?meshRadio.channelList[0].id:strtoull(to.c_str(),nullptr,16);std::cout<<"ok "<<meshRadio.sendMessage(text.c_str(),id)<<" "<<meshRadio.event.c_str()<<"\n";}
+    else if(c=="resend"){uint32_t id;in>>id;const ChatMessage* m=meshRadio.find(id,config.bootCounter);std::cout<<"ok "<<(m&&meshRadio.resend(*m))<<"\n";}
     else if(c=="status"){StaticJsonDocument<512> d;d["rx"]=meshRadio.rxCount;d["tx"]=meshRadio.txCount;d["rejected"]=meshRadio.rejected;d["relayed"]=meshRadio.relayed;d["peers"]=meshRadio.peerCount;d["waits"]=meshRadio.txWaits;d["stale"]=meshRadio.staleFlags;d["cut"]=meshRadio.radio.cutOff;d["missed"]=meshRadio.radio.missed;
       JsonObject paths=d.createNestedObject("paths");for(unsigned i=0;i<meshRadio.peerCount;i++)paths[String(meshRadio.peers[i].name)]=meshRadio.peers[i].pathLength;String s;serializeJson(d,s);std::cout<<s.c_str()<<"\n";}
     std::cout<<"."<<std::endl;

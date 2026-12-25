@@ -58,6 +58,10 @@ The default radio parameters are shared (868.731 MHz, 62.5 kHz, SF8, CR4/6, 10 d
 Power limit: Station G2 — 19 dBm (amplifier output about 27 dBm; more at its input
 damages it), T-LoRa (SX1276) — 20 dBm, the rest — 22 dBm.
 
+Since 0.35.0 the picture can be turned by 180° when a case holds the board the other way: "Settings → Turn the screen over" on the board,
+"Screen and device" on the page, `set {"flip":true}`. It works on ESP32 boards with an OLED and on the Wireless Tracker; nRF52, e-ink,
+M9 and T-Deck do not have it.
+
 ## Installation
 
 Packages: `artifacts/meshmesh-<board>-<version>/` (`tools/package.py <target>`), each with

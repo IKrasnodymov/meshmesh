@@ -12,9 +12,9 @@
 #include "App.h"
 Config config;
 bool Config::valid() const {
-  return isfinite(frequency) && frequency>=863.0f && frequency<=870.0f &&
+  return isfinite(frequency) && band(frequency) &&
     (bandwidth==62.5f || bandwidth==125.0f || bandwidth==250.0f || bandwidth==500.0f) &&
-    sf>=7 && sf<=12 && cr>=5 && cr<=8 && power>=0 && power<=MM_MAX_POWER && hops<=7 && pathHash>=1 && pathHash<=3 && brightness>=10 &&
+    sf>=MM_MIN_SF && sf<=12 && cr>=5 && cr<=8 && power>=0 && power<=MM_MAX_POWER && hops<=7 && pathHash>=1 && pathHash<=3 && brightness>=10 &&
     (autoLock==0 || (autoLock>=30&&autoLock<=600)) && (dimAfter==0||(dimAfter>=10&&dimAfter<=600)) && utcOffset>=-720&&utcOffset<=840&&utcOffset%15==0 &&
     notifyLed<=2 && notifyWake<=2 && notifyPopup<=2 && strnlen(notifyWords,sizeof notifyWords)<sizeof notifyWords && meshmesh::validUtf8((const uint8_t*)notifyWords,strlen(notifyWords)) &&
     strnlen(name,sizeof(name))>0 && strnlen(name,sizeof(name))<sizeof(name) && strnlen(region,sizeof(region))<sizeof(region) &&
@@ -65,7 +65,7 @@ void Config::load() {
   bootCounter=p.getUInt("boot",0)+1;
   if(!bootCounter || p.putUInt("boot",bootCounter)!=sizeof(bootCounter)) {bootCounter=0;Serial.println("ERR boot counter; TX disabled");}
   if(p.getBytesLength("radio_prev")==sizeof previous)p.getBytes("radio_prev",&previous,sizeof previous);
-  netAuto=p.getBool("net_auto",true);doubleBack=p.getBool("dbl_back",false);
+  netAuto=p.getBool("net_auto",true);doubleBack=p.getBool("dbl_back",false);channelRetry=p.getBool("ch_retry",true);flip=p.getBool("flip",false);
   p.end();
   {Config c=*this;c.setRadio(previous);if(!previous.set()||!c.valid()||sameRadio(previous))previous=RadioProfile();}
   if(!valid()) {frequency=868.731f;bandwidth=62.5f;sf=8;cr=6;power=10;hops=3;pathHash=2;strcpy(name,"MeshMesh");region[0]=0;memset(regionKey,0,16);}
@@ -80,7 +80,11 @@ bool Config::save() {
   p.putString("name",name); p.putFloat("freq",kept.frequency); p.putFloat("bw",kept.bandwidth);
   p.putUChar("sf",kept.sf); p.putUChar("cr",kept.cr);
   if(previous.set())p.putBytes("radio_prev",&previous,sizeof previous);else if(p.isKey("radio_prev"))p.remove("radio_prev");
-  p.putBool("net_auto",netAuto);p.putBool("dbl_back",doubleBack);
+  p.putBool("net_auto",netAuto);p.putBool("dbl_back",doubleBack);p.putBool("ch_retry",channelRetry);
+#if defined(MM_FLIP)
+  p.putBool("flip",flip);
+#endif
+  
   p.putChar("power",power); p.putUChar("hops",hops); p.putUChar("path_hash",pathHash);
   p.putBool("relay",relay);p.putBool("gps",gps);p.putBool("sound",sound);p.putBool("bat_v",batteryVolts);p.putUChar("lang",lang);p.putBool("russian",lang==LangRu);
   p.putUChar("light",brightness);p.putUShort("lock",autoLock);p.putUShort("dim",dimAfter);p.putBool("lock_txt",lockDetails);p.putShort("utc_offset",utcOffset);p.putString("apps",apps);p.putBytes("key",key,32);

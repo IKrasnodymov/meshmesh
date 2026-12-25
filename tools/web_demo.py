@@ -106,7 +106,7 @@ def nodes():
 
 CHANNEL_COUNT = 3
 STATUS = {
-    'version': VERSION, 'board': 'm9', 'board_name': 'Elecrow ThinkNode M9', 'max_power': 22, 'family': 'm9', 'button': '',
+    'version': VERSION, 'board': 'm9', 'board_name': 'Elecrow ThinkNode M9', 'max_power': 22, 'sf_min': 5, 'family': 'm9', 'button': '',
     'absent': [], 'firmware': 'MeshMesh ' + VERSION, 'role': 'chat', 'node': ME, 'name': 'M9', 'network': 1,
     'build_sha256': '0' * 64, 'protocol': 'MeshCore', 'public_key': '5a7c21e0' + '0' * 56, 'channel': 'Public', 'channels': CHANNEL_COUNT,
     'public_message_limit': 133, 'unix_time': NOW, 'clock_source': 'phone', 'clock_age_seconds': 60, 'clock_conflict': False,
@@ -124,7 +124,7 @@ CONFIG = {
     'name': 'M9', 'frequency': 869.618, 'bandwidth': 62.5, 'sf': 8, 'cr': 8, 'power': 14, 'hops': 3, 'path_hash': 2,
     'relay': False, 'gps': True, 'sound': True, 'battery_volts': False, 'lang': 'en', 'russian': False, 'brightness': 180,
     'auto_lock': 120, 'dim_after': 30, 'lock_details': False, 'notify_led': 1, 'notify_wake': 1, 'notify_popup': 1,
-    'notify_failed': True, 'notify_words': '', 'utc_offset': 120, 'region': '', 'net_auto': True,
+    'notify_failed': True, 'notify_words': '', 'utc_offset': 120, 'region': '', 'net_auto': True, 'channel_retry': True,
     'apps': 'chats quick nodes nav map radar wardrive people {games chess checkers sea pet dice solitaire} connect health settings',
 }
 CHANNELS = {'max': 8, 'channels': [
@@ -351,8 +351,8 @@ RADIO = ('frequency', 'bandwidth', 'sf', 'cr')
 def radio_set(values, mode='normal'):
     now = {k: CONFIG[k] for k in RADIO}
     nxt = {**now, **{k: values[k] for k in RADIO if k in values}}
-    if not 863 <= nxt['frequency'] <= 870:
-        return 'ERR invalid settings; 868 MHz range is 863..870'
+    if not (863 <= nxt['frequency'] <= 870 or 902 <= nxt['frequency'] <= 928):
+        return 'ERR invalid settings; the bands are 863..870 and 902..928 MHz'
     CONFIG.update({k: v for k, v in values.items() if k not in RADIO})
     if nxt != now:
         trial = CONFIG.get('radio_trial')

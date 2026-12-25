@@ -19,6 +19,8 @@ void emit(Kind kind,const ChatMessage& message){
  if(kind==Transmitted&&channels::isChannel(message.destination)){AwaitEcho* slot=nullptr;for(auto& e:echoWait)if(!e.due){slot=&e;break;}if(!slot){slot=&echoWait[0];lost++;}slot->message=message;slot->due=millis()+30000;}
  if(kind==Repeat)for(auto& e:echoWait)if(e.message.source==message.source&&e.message.session==message.session&&e.message.id==message.id)e.due=0;if(size==8){head=(head+1)%8;size--;lost++;}Event& e=queue[(head+size++)%8];e={};e.kind=kind;e.message=message;e.mention=kind==Incoming&&mentioned(message.text,config.name,config.notifyWords);}
 void repeatPacket(uint32_t packet){if(packet)for(auto& e:echoWait)if(e.due&&e.message.packet==packet)e.due=0;}
+// Sent once more: the wait for a repeat starts anew.
+void waitAgain(uint32_t packet){if(packet)for(auto& e:echoWait)if(e.due&&e.message.packet==packet)e.due=millis()+30000;}
 void incoming(const ChatMessage& message){emit(Incoming,message);}
 void tick(){uint32_t now=millis();for(auto& e:echoWait)if(e.due&&int32_t(now-e.due)>=0){e.due=0;emit(Unconfirmed,e.message);}}
 bool take(Event& event){if(!size)return false;event=queue[head];head=(head+1)%8;size--;return true;}

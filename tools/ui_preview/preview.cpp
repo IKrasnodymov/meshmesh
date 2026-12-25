@@ -44,6 +44,9 @@ String applySettings(JsonObjectConst v){if(v.containsKey("double_back"))config.d
 // Hardware
 void Hardware::brightness(uint8_t){}void Hardware::beep(){}void Hardware::setGps(bool){}
 void Hardware::flush(){}
+#if defined(MM_FLIP)
+void Hardware::flip(){}
+#endif
 void Hardware::text(int x,int y,const String& v,uint16_t color){font.setForegroundColor(color);font.setCursor(x,y);font.print(v);}
 void Hardware::line(int y,const String& v,uint16_t color){text(
 #if defined(MM_HELTEC_V4)
@@ -55,6 +58,9 @@ void Hardware::line(int y,const String& v,uint16_t color){text(
 // Radio
 static uint32_t nextId=900;
 bool MeshRadio::sendMessage(const String& text,uint64_t destination){ChatMessage m;m.source=nodeId;m.destination=destination;m.outgoing=true;m.status=ChatMessage::Queued;m.timestamp=time(nullptr);m.id=++nextId;strncpy(m.name,"M9",24);strncpy(m.text,text.c_str(),160);addMessage(m,true);event="Queued: waiting for delivery";return true;}
+// Sending again: the entry waits anew.
+bool MeshRadio::canResend(const ChatMessage& m) const{return m.outgoing&&m.status==ChatMessage::Failed;}
+bool MeshRadio::resend(const ChatMessage& m){for(unsigned i=0;i<historyCount;i++)if(&history[i]==&m){history[i].status=ChatMessage::Queued;history[i].tries=0;}return true;}
 bool MeshRadio::sendHello(){txCount++;return true;}
 static uint32_t previewProbe=0;
 uint32_t MeshRadio::sendProbe(const String&,uint64_t channel){txCount++;return channels::isChannel(channel)?++previewProbe:0;}

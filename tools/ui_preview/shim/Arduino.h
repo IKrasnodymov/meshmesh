@@ -20,7 +20,7 @@ inline float degrees(float r){return r*180/float(M_PI);}
 #ifndef pgm_read_byte
 #define pgm_read_byte(a) (*(const unsigned char*)(a))
 #define pgm_read_word(a) (*(const unsigned short*)(a))
-#define pgm_read_dword(a) (*(const unsigned long*)(a))
+#define pgm_read_dword(a) (*(const uint32_t*)(a))
 #endif
 using std::min;using std::max;
 template<class T,class L,class H> auto constrain(T v,L lo,H hi)->decltype(v+lo+hi){return v<lo?lo:v>hi?hi:v;}

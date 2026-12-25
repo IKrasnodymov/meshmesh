@@ -60,6 +60,8 @@ button.row:hover,button.row:focus-visible,.row.sel{background:var(--hi);outline:
 .composer textarea{flex:1;background:none;border:0;resize:none;outline:0;max-height:120px;padding:6px 0;caret-color:var(--accent)}
 .composer .send{width:40px;height:40px;border-radius:8px;border:0;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-size:18px;flex:none}.composer .send:disabled{background:var(--line);color:var(--faint)}
 .composer .tobottom{position:absolute;right:6px;bottom:calc(100% + 10px);width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;font-size:22px;box-shadow:0 2px 10px #0008}.composer .tobottom .pill{position:absolute;top:-8px;right:-4px}
+.find{display:flex;gap:8px;margin:0 0 8px}.find input{flex:1;min-width:0;min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;-webkit-appearance:none;appearance:none}.find input:focus{outline:none;border-color:var(--accent)}.findhere{border:0;background:none;color:var(--dim);font-size:18px;width:32px;height:24px;flex:none;margin:-4px 0}.found mark{background:var(--deep);color:var(--ink);border-radius:2px}.row.found .main small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.again{display:block;border:0;background:none;color:var(--accent);font-weight:600;font-size:13px;padding:6px 0 4px;min-height:32px}.bubble.flash{outline:2px solid var(--accent)}
 .newmark{align-self:center;font-size:12px;color:var(--accent);background:var(--card);border-radius:10px;padding:3px 12px;margin:6px 0}
 .composer .count{font-size:11px;color:var(--faint);text-align:right;padding:3px 4px 0}
 .detail{display:flex;justify-content:space-between;gap:16px;padding:10px 4px;border-bottom:1px solid var(--card)}.detail:last-child{border:0}.detail span:first-child{color:var(--dim)}.detail span:last-child{text-align:right;overflow-wrap:anywhere}
@@ -244,6 +246,7 @@ body[data-route=chat] .wrap{padding-bottom:0}#p-chat{display:flex;flex-direction
 <symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5l7.5 7.5L9 19.5"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 10.8L21.5 3l-7.8 19-3.2-7.9z"/></symbol>
 <symbol id="i-queued" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12h3.5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></symbol>
 <symbol id="i-sent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l4.5 4.5 10-10"/></symbol>
 <symbol id="i-delivered" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12.5L6 17l10-10M11.5 15.5L13 17l10-10"/></symbol>
 <symbol id="i-failed" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20zM10.8 6.5h2.4l-.4 7.5h-1.6zM10.7 16.8a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0z"/></symbol>
@@ -263,9 +266,9 @@ body[data-route=chat] .wrap{padding-bottom:0}#p-chat{display:flex;flex-direction
 <main class="wrap" id="app" hidden>
 <section class="page" id="p-home"><div class="card ident" id="ident"></div><div id="storeWarn"></div><div class="tiles" id="tiles"></div><p class="foot">MeshMesh <span class="version">0.3.6</span> · локальная сеть, без интернета</p></section>
 
-<section class="page" id="p-chats" hidden><div class="list" id="conversations"></div></section>
+<section class="page" id="p-chats" hidden><div class="find"><input type="search" id="findText" placeholder="Поиск по сообщениям" aria-label="Поиск по сообщениям" autocomplete="off" enterkeyhint="search"><button type="button" class="btn" id="findScope" hidden></button></div><div class="list" id="found" hidden></div><div class="list" id="conversations"></div></section>
 
-<section class="page" id="p-chat" hidden><div class="sub"><span id="chatSub"></span><span id="chatHint"></span></div><div class="messages" id="messages"></div>
+<section class="page" id="p-chat" hidden><div class="sub"><span id="chatSub"></span><span id="chatHint"></span><button type="button" class="findhere" id="findHere" aria-label="Искать в этом чате" title="Искать в этом чате"><svg class="ic"><use href="#i-search"/></svg></button></div><div class="messages" id="messages"></div>
 <form class="composer" id="chatForm"><button type="button" class="tobottom" id="toBottom" aria-label="К последним сообщениям" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg><span class="pill" id="toBottomN" hidden></span></button><div class="reply" id="replyBar" hidden><span id="replyText"></span><button type="button" id="replyCancel" aria-label="Не отвечать">×</button></div><div class="box" id="composeBox"><textarea id="text" rows="1" placeholder="Сообщение…" enterkeyhint="send"></textarea><button class="send" id="sendButton" aria-label="Отправить" disabled><svg class="ic"><use href="#i-send"/></svg></button></div><div class="count" id="byteCount">0 / 151 байт</div></form></section>
 
 <section class="page" id="p-addch" hidden><div class="tabs five"><button data-chtab="tag">Хештег</button><button data-chtab="link">Ссылка</button><button data-chtab="key">Ключ</button><button data-chtab="new">Новый</button><button data-chtab="air">Эфир</button></div>
@@ -539,6 +542,7 @@ function parent(){const up=cameFrom[route]||(route==='chinfo'?'chat/'+param:rout
 function leave(prev,next){
  if(prev==='chat'){drafts.set(recipient,$('text').value);setReply(null);saveChatPos();chatNewKey='';$('toBottom').hidden=true}
  if(prev==='join')joinLink=null;
+ if(prev==='chats'&&next!=='chat'){findIn='';$('findText').value=''}
  if(prev==='people'&&next!=='people'){clearTimeout(peopleTimer);peopleTimer=null;}
  if(prev==='wardrive'&&next!=='wardrive'){clearTimeout(wdTimer);wdTimer=null;}
  if(RADAR_PAGES.includes(prev)&&!RADAR_PAGES.includes(next))stopRadar();
@@ -548,7 +552,7 @@ function leave(prev,next){
 function enter(page,prev){
  deleteArmed='';
  if(page==='chat'){recipient=param||'ALL';$('text').value=drafts.get(recipient)||'';$('messages').dataset.fingerprint='';autosize();
-  const at=readMarks[recipient]||0,n=history.find(m=>matches(m,recipient)&&!m.outgoing&&m.time>at);chatNewKey=n?msgKey(n):'';chatSeenAt=at;chatOpen={pos:chatPos[recipient]};markRead()}
+  const at=readMarks[recipient]||0,n=history.find(m=>matches(m,recipient)&&!m.outgoing&&m.time>at);chatNewKey=n?msgKey(n):'';chatSeenAt=at;chatOpen={pos:chatPos[recipient]};if(chatJump){chatNewKey='';chatOpen={pos:chatJump,flash:true};chatJump=''}markRead()}
  if(RADAR_PAGES.includes(page))startRadar();
  if(page==='addch'){if(['tag','link','key','new','air'].includes(param))chTab=param;$('chScan').hidden=!(window.MeshNative&&typeof MeshNative.scanQr==='function')}
  if(page==='addch'||page==='chinfo')loadChans().then(()=>route===page&&render());
@@ -985,7 +989,23 @@ document.addEventListener('change',e=>{const t=e.target;if(!$('diceView')?.conta
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(t.id==='dFormula')diceAct('formula');else if(t.id==='drFormula'||t.id==='drName')diceAct('dsave');else if(t.id==='dHeroName')diceAct('herosave');else if(t.id==='sheetVal')sheetOp('val '+sheetFocus)});
 
 // Chats.
-function renderThreads(){const ids=conversationIds(),k=ids.findIndex(id=>!isChan(id));
+// Search in the messages this page holds (the device's history and, in the app, the phone's archive): every word must
+// be in the text or the sender's name; the newest first. findIn: only in that chat (the lens of an open chat).
+let findIn='',chatJump='';
+function marked(text,words){const low=text.toLowerCase();let out='',at=0;
+ while(at<text.length){let i=-1,n=0;for(const w of words){const k=low.indexOf(w,at);if(k>=0&&(i<0||k<i||k===i&&w.length>n)){i=k;n=w.length}}if(i<0)break;out+=esc(text.slice(at,i))+`<mark>${esc(text.slice(i,i+n))}</mark>`;at=i+n}
+ return out+esc(text.slice(at))}
+function renderFound(){const words=$('findText').value.toLowerCase().split(/\s+/).filter(Boolean),on=words.length>0,scope=$('findScope');
+ scope.hidden=!findIn;if(findIn)scope.innerHTML=`${esc(nodeName(findIn))} ×`;$('found').hidden=!on;$('conversations').hidden=on;if(!on)return;
+ const hits=history.filter(m=>(!findIn||matches(m,findIn))&&words.every(w=>m.text.toLowerCase().includes(w)||(m.outgoing?L('Вы'):m.name||'').toLowerCase().includes(w))).sort((a,b)=>b.time-a.time),shown=hits.slice(0,50);
+ setHtml($('found'),shown.length?shown.map(m=>{const id=isChan(dest(m))?dest(m):m.outgoing?m.destination:m.source,at=m.text.toLowerCase().indexOf(words[0]),text=(at>60?'…'+m.text.slice(at-40):m.text).replace(/\n/g,' ');
+  return `<button class="row found" data-found="${esc(msgKey(m))}" data-chat="${esc(id)}">${avatar(id,nodeName(id),peer(id)?peer(id).type:-1)}<span class="main"><b>${marked(nodeName(id),words)}</b><small>${m.outgoing?L('Вы: '):isChan(id)?marked(m.name+': ',words):''}${marked(text,words)}</small></span><span class="side"><span>${timeText(m.time)}</span></span></button>`}).join('')+
+  (hits.length>shown.length?`<p class="small faint" style="margin:10px">${L`Показаны последние ${shown.length} из ${hits.length}`}</p>`:''):`<div class="empty">${ic('search')}${L`Ничего не найдено`}<small>${L`Поиск идёт по сообщениям, которые сейчас хранят устройство и приложение`}</small></div>`)}
+$('findText').oninput=renderFound;
+$('findScope').onclick=()=>{findIn='';renderFound();$('findText').focus()};
+$('findHere').onclick=()=>{findIn=recipient;$('findText').value='';go('chats');setTimeout(()=>$('findText').focus(),50)};
+$('found').onclick=e=>{const b=e.target.closest('[data-found]');if(b){chatJump=b.dataset.found;go('chat/'+encodeURIComponent(b.dataset.chat))}};
+function renderThreads(){renderFound();const ids=conversationIds(),k=ids.findIndex(id=>!isChan(id));
  const rows=ids.map(id=>{const rows=history.filter(m=>matches(m,id)).concat(outbox.filter(m=>m.destination===id)),last=rows.at(-1),n=unread(id),p=peer(id),l=last&&parseLink(last.text),a=alertMode(id),at=n&&a!=='off'&&unreadMentions(id);
   const preview=last?(last.outgoing?L('Вы: '):isChan(id)?last.name+': ':'')+(l?L`Приглашение в канал «${l.name}»`:last.text.replace(/\n/g,' ')):id==='ALL'?L('Открытый канал MeshCore'):isChan(id)?chanKind(chan(id)):L('Сообщений ещё нет');
   return `<button class="row" data-go="chat/${encodeURIComponent(id)}">${avatar(id,nodeName(id),p?p.type:-1)}<span class="main"><b>${esc(nodeName(id))}${a==='off'?ic('belloff','faint'):a==='mention'?ic('bell','faint'):''}</b><small class="${n?'new':''}">${esc(preview)}</small></span><span class="side"><span>${last?timeText(last.time):''}</span>${n?`<span class="pills">${at?'<span class="pill at">@</span>':''}<span class="pill${a==='all'?'':' mute'}">${n}</span></span>`:''}</span></button>`});
@@ -995,13 +1015,21 @@ function renderThreads(){const ids=conversationIds(),k=ids.findIndex(id=>!isChan
  $('conversations').innerHTML=rows.join('')}
 function routeText(m){if(m.protocol===1||!m.route||m.outgoing&&(m.status===4||isChan(dest(m))))return'';const h=m.hops==null?'':m.hops===0?L('напрямую'):L`через ${m.hops} ретр.`;let s=m.route==='direct'?(h||L('по маршруту')):!m.outgoing?(h||'flood'):m.status===3&&h?'flood, '+h:'flood';if(m.outgoing&&m.tries>1)s+=m.status===3?L` · попытка ${m.tries}`:` · ${m.tries}/3`;return s}
 // Ticks of an outgoing message, as in messengers (legend: TICKS, shown on «Радио»): one — in the air; a red one — no
-// repeat heard for TICK_WAIT s; two — a repeater passed it on; two lilac — only ordinary nodes with relaying did (a mesh
+// repeat heard for TICK_WAIT s (longer after the board sent it once more by itself); two — a repeater passed it on; two lilac — only ordinary nodes with relaying did (a mesh
 // without repeaters); two green — the node confirmed a direct message. A repeater is told by its key hash in the echoes.
 const TICK_WAIT=30,TICKS=[['sent','muted',L('Ушло в эфир')],['sent','bad',L('Повтора не слышно: никто не передал дальше')],['delivered','acc',L('Передал дальше репитер')],['delivered','violet',L('Передали дальше только обычные узлы с ретрансляцией — сеть без репитеров')],['delivered','ok',L('Доставлено: узел подтвердил (личное сообщение)')]];
 $('tickLegend').innerHTML=TICKS.map(t=>`<div class="tickrow">${ic(t[0],t[1])}<span>${t[2]}</span></div>`).join('')+`<p class="small faint" style="margin:6px 0 0">${L`Красная — через ${TICK_WAIT} с без повтора. Повтор слышит сам узел: если поблизости никто не передаёт дальше, повтора не будет, даже когда сообщение дошло. Сколько раз и кто повторил — в «Пути пакета»: нажмите на время сообщения.`}</p>`;
 function relayedByNodesOnly(m){const e=m.echoes||[];return e.length>0&&e.every(x=>{const h=String(x.hash).toLowerCase(),ps=peers.filter(p=>String(p.public_key||'').toLowerCase().startsWith(h));return ps.length>0&&ps.every(p=>p.type===1)})}
+const againAt={}; // messages sent again from this page: the wait for a repeat starts anew
+const quiet=m=>m.status===2&&!m.heard&&!!m.time&&deviceNow()-Math.max(m.time,againAt[msgKey(m)]||0)>=TICK_WAIT+(m.tries>1?25:0);
+const canAgain=m=>m.outgoing&&m.protocol===2&&!m.local&&!serverRole()&&(m.status===4||isChan(dest(m))&&quiet(m));
 function tick(m){const s=m.status,flood=isChan(dest(m))||m.route==='flood';
- return m.local&&!s?['queued','faint',L('Передаётся на устройство')]:s===1?['sent','faint',L('Устройство приняло, ждёт эфира')]:s===4?['failed','bad',L('Нет подтверждения')]:s===3?TICKS[4]:m.heard?TICKS[relayedByNodesOnly(m)?3:2]:s===2?TICKS[flood&&m.time&&deviceNow()-m.time>=TICK_WAIT?1:0]:null}
+ return m.local&&!s?['queued','faint',L('Передаётся на устройство')]:s===1?['sent','faint',L('Устройство приняло, ждёт эфира')]:s===4?['failed','bad',L('Нет подтверждения')]:s===3?TICKS[4]:m.heard?TICKS[relayedByNodesOnly(m)?3:2]:s===2?TICKS[flood&&quiet(m)?1:0]:null}
+// The board (0.35.0) sends the same history entry again; an older one, or a message it no longer keeps, goes as a new one.
+async function sendAgain(m,b){b.disabled=true;
+ try{try{await command(`resend ${m.session} ${m.id}`)}catch(e){if(!/unknown|no such/i.test(e.message))throw e;await request('/api/send',{to:dest(m),text:m.text})}
+  againAt[msgKey(m)]=deviceNow();notify(L('Отправляется ещё раз'),'ok');refreshSoon()}
+ catch(e){b.disabled=false;notify(/only an undelivered/.test(e.message)?L('Сообщение уже передано или ещё отправляется'):e.message.startsWith('ERR')?L('Не отправлено: очередь заполнена или радио выключено'):e.message,'bad')}}
 function statusMark(m){const t=tick(m);return t?`<span title="${t[2]}${m.heard&&m.status!==4?L` · повторов: ${m.heard}`:''}">${ic(t[0],t[1])}</span>`:''}
 // Opening a chat, as in Telegram: at the first unread message (marked «Новые сообщения»), else where it was
 // left (the message at the top, kept per chat), else at the end; the round button returns to the end.
@@ -1012,19 +1040,20 @@ function saveChatPos(){const near=document.documentElement.scrollHeight-window.s
  if(b&&chatRows[b.dataset.i])chatPos[recipient]=msgKey(chatRows[b.dataset.i]);else delete chatPos[recipient];store('chatpos',chatPos)}
 function placeChat(rows){const o=chatOpen;chatOpen=null;const i=chatNewKey?rows.findIndex(m=>msgKey(m)===chatNewKey):o?.pos?rows.findIndex(m=>msgKey(m)===o.pos):-1;
  const el=i>=0&&$('messages').querySelector(chatNewKey?'.newmark':`.bubble[data-i="${i}"]`);
- window.scrollTo(0,el?el.getBoundingClientRect().top+window.scrollY-hudHeight():document.body.scrollHeight);updateToBottom()}
+ window.scrollTo(0,el?el.getBoundingClientRect().top+window.scrollY-hudHeight():document.body.scrollHeight);updateToBottom();if(el&&o?.flash){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2000)}}
 function updateToBottom(){if(route!=='chat')return;const gap=document.documentElement.scrollHeight-window.scrollY-window.innerHeight,b=$('toBottom');b.hidden=gap<300;
  if(gap<120)for(const m of chatRows)chatSeenAt=Math.max(chatSeenAt,m.time||0);
  if(b.hidden)return;const below=[...$('messages').querySelectorAll('.bubble[data-i]')].filter(e=>{const m=chatRows[e.dataset.i];return m&&!m.outgoing&&m.time>chatSeenAt&&e.getBoundingClientRect().top>window.innerHeight}).length;
  $('toBottomN').hidden=!below;$('toBottomN').textContent=below}
 document.addEventListener('scroll',updateToBottom,{passive:true}); // viewport scrolling reaches the document
+$('messages').onclick=e=>{const b=e.target.closest('[data-again]');if(b)sendAgain(chatRows[b.dataset.again],b)};
 $('toBottom').onclick=()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
 function renderChat(){
  const p=peer(recipient),c=chan(recipient);$('chatSub').textContent=isChan(recipient)?(chans&&!c?L('Вы не в этом канале'):L`${c?.kind==='private'?L('Закрытый'):L('Открытый')} канал · имена не проверены · без подтверждений`):p?`${typeText(p.type)} · ${pathText(p)}${p.heard?' · '+ago(age(p)):''}`:L('Нет в контактах');
  $('chatHint').textContent=L`✓ в эфире · ✓✓ передано дальше${isChan(recipient)?'':L(' или доставлено')} · время — путь пакета`;
- const rows=history.filter(m=>matches(m,recipient)).concat(outbox.filter(m=>m.destination===recipient)),box=$('messages'),fingerprint=recipient+JSON.stringify(rows)+chans?.channels?.length+'|'+peers.length+'|'+rows.filter(m=>m.outgoing&&m.status===2&&!m.heard&&deviceNow()-m.time>=TICK_WAIT).length; // ticks turn red with time
+ const rows=history.filter(m=>matches(m,recipient)).concat(outbox.filter(m=>m.destination===recipient)),box=$('messages'),fingerprint=recipient+JSON.stringify(rows)+chans?.channels?.length+'|'+peers.length+'|'+rows.filter(m=>m.outgoing&&quiet(m)).length; // ticks turn red with time
  if(box.dataset.fingerprint!==fingerprint){const near=document.documentElement.scrollHeight-window.scrollY-window.innerHeight<120,first=!box.dataset.fingerprint;box.dataset.fingerprint=fingerprint;
-  chatRows=rows;box.innerHTML=rows.length?rows.map((m,i)=>{const named=!m.outgoing&&(isChan(recipient)||peer(recipient)?.type===3),l=parseLink(m.text);return `${chatNewKey&&msgKey(m)===chatNewKey?`<div class="newmark">${L`Новые сообщения`}</div>`:''}<div class="bubble${m.outgoing?' out':''}" data-i="${i}">${named?`<span class="from" style="color:${lighten(hue(m.source))}">${esc(m.name)}</span>`:''}${l?inviteCard(m.text,l):messageText(m.text)}<div class="meta"${m.protocol===2?L` data-msg="${esc(msgKey(m))}" title="Путь пакета"`:''}>${m.protocol===1?'<span class="faint">MM/1</span>':''}${m.outgoing&&m.status===4?`<span class="bad">${L`не подтверждено`}</span>`:''}${routeText(m)?`<span class="faint">${routeText(m)}</span>`:''}<span>${stampText(m.time)}</span>${m.outgoing?statusMark(m):''}</div></div>`}).join(''):`<div class="empty">${L`${ic(isChan(recipient)?'hash':'chat')}Сообщений пока нет`}<small>${L`Напишите текст и отправьте`}</small></div>`;
+  chatRows=rows;box.innerHTML=rows.length?rows.map((m,i)=>{const named=!m.outgoing&&(isChan(recipient)||peer(recipient)?.type===3),l=parseLink(m.text);return `${chatNewKey&&msgKey(m)===chatNewKey?`<div class="newmark">${L`Новые сообщения`}</div>`:''}<div class="bubble${m.outgoing?' out':''}" data-i="${i}">${named?`<span class="from" style="color:${lighten(hue(m.source))}">${esc(m.name)}</span>`:''}${l?inviteCard(m.text,l):messageText(m.text)}<div class="meta"${m.protocol===2?L` data-msg="${esc(msgKey(m))}" title="Путь пакета"`:''}>${m.protocol===1?'<span class="faint">MM/1</span>':''}${m.outgoing&&m.status===4?`<span class="bad">${L`не подтверждено`}</span>`:''}${routeText(m)?`<span class="faint">${routeText(m)}</span>`:''}<span>${stampText(m.time)}</span>${m.outgoing?statusMark(m):''}</div>${canAgain(m)?`<button type="button" class="again" data-again="${i}">${L`Отправить ещё раз`}</button>`:''}</div>`}).join(''):`<div class="empty">${L`${ic(isChan(recipient)?'hash':'chat')}Сообщений пока нет`}<small>${L`Напишите текст и отправьте`}</small></div>`;
   if(first)placeChat(rows);else if(near)window.scrollTo(0,document.body.scrollHeight);updateToBottom()}
  if(route==='chat')markRead();byteCount()}
 function byteCount(){const n=bytes(replyPrefix()+$('text').value),l=messageLimit();$('byteCount').textContent=L`${n} / ${l} байт`;$('byteCount').className='count '+(n>=l?'bad':n*10>=l*9?'warn':'');$('sendButton').disabled=!$('text').value.trim()||n>l;$('composeBox').classList.toggle('typing',n>0);return n}
@@ -1581,12 +1610,22 @@ async function backupRestore(todo){
  }finally{backupBusy=false;const a=$('bkApply'),x=$('bkCancel');if(a)a.disabled=true;if(x)x.disabled=false}
  if(!restart){try{config=await request('/api/config')}catch{}refresh()}}
 function utcOptions(){const o=[];for(let m=-720;m<=840;m+=15){const a=Math.abs(m);o.push([m,(m<0?'−':'+')+two(a/60|0)+':'+two(a%60)])}return o}
+// Firmware 0.35.0+ (status sf_min): 902-928 MHz besides 863-870, SF5 and SF6 where the transceiver has them.
+const wideBand=()=>status.sf_min!==undefined,inBand=f=>f>=863&&f<=870||wideBand()&&f>=902&&f<=928;
+// Radio settings by country: the suggestions of the MeshCore app (api.meshcore.nz, December 2026) within these bands.
+const COUNTRIES=[['US','',910.525,62.5,7,5],['US','Southern California',927.875,62.5,7,5],['CA','',910.525,62.5,7,5],['CR','',910.525,125,11,5],['BR','',923.125,62.5,8,8],['AU','Narrow',916.575,62.5,7,7],['AU','Mid',915.075,125,9,5],['AU','Wide',915.8,250,10,5],['AU','SA, WA',923.125,62.5,8,8],['AU','QLD',923.125,62.5,8,5],['NZ','',917.375,62.5,7,5],['NZ','Gisborne',917.375,250,11,5],['TH','',921,62.5,7,5],['VN','',920.25,62.5,8,5],['EU','UK',869.618,62.5,8,8],['CZ','',869.432,62.5,7,5],['HU','',869.618,62.5,7,5],['NL','',869.618,62.5,7,5],['NL','Limburg',869.618,62.5,8,8],['PT','',869.618,62.5,7,6],['SK','',869.618,62.5,7,5],['CH','',869.618,62.5,8,8]];
+function countryName(c){let n=c[0];try{n=new Intl.DisplayNames([document.documentElement.lang||'en'],{type:'region'}).of(c[0])||n}catch{}return n+(c[1]?` · ${c[1]}`:'')}
+function countryBox(){const o=COUNTRIES.map((c,i)=>[i,countryName(c),c]).filter(x=>inBand(x[2][2])).sort((a,b)=>a[1].localeCompare(b[1]));
+ return `<div class="set"><span class="dot"></span><label class="name" for="country">${L('Настройки страны')}<small>${L('Частота, полоса, SF и CR из приложения MeshCore. Мощность и время передачи проверьте по правилам своей страны')}</small></label><select id="country"><option value="">${L('выбрать')}</option>${o.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join('')}</select></div>`}
+document.addEventListener('change',e=>{if(e.target.id!=='country'||e.target.value==='')return;const c=COUNTRIES[e.target.value];
+ ['frequency','bandwidth','sf','cr'].forEach((k,i)=>{draft[k]=c[i+2];const el=$('set-'+k);if(el)el.value=k==='frequency'?c[2].toFixed(3):JSON.stringify(c[i+2])});editorState('radio')});
 function fields(page){const h=heltec();return page==='radio'?[
- {k:'frequency',n:L('Частота, МГц'),h:L('Шаг 1 кГц; должна совпадать у всех узлов'),t:'num',min:863,max:870,step:.001},
+ {k:'frequency',n:L('Частота, МГц'),h:wideBand()?L('863–870 или 902–928, шаг 1 кГц; должна совпадать у всех узлов'):L('Шаг 1 кГц; должна совпадать у всех узлов'),t:'num',min:863,max:wideBand()?928:870,step:.001},
  {k:'bandwidth',n:L('Полоса'),h:L('62.5 / 125 / 250 / 500 кГц'),t:'sel',o:[[62.5,L('62.5 кГц')],[125,L('125 кГц')],[250,L('250 кГц')],[500,L('500 кГц')]]},
- {k:'sf',n:L('Фактор SF'),h:L('Больше SF — дальше, но медленнее'),t:'sel',o:[7,8,9,10,11,12].map(v=>[v,'SF'+v])},
+ {k:'sf',n:L('Фактор SF'),h:L('Больше SF — дальше, но медленнее'),t:'sel',o:[5,6,7,8,9,10,11,12].filter(v=>v>=(status.sf_min||7)).map(v=>[v,'SF'+v])},
  {k:'cr',n:L('Кодирование CR'),h:L('Избыточность кода 4/5 … 4/8'),t:'sel',o:[5,6,7,8].map(v=>[v,'4/'+v])},
  {k:'power',n:L('Мощность, dBm'),h:L`Настройка чипа, 0–${status.max_power||22} dBm`,t:'num',min:0,max:status.max_power||22,step:1},
+ ...config.channel_retry===undefined?[]:[{k:'channel_retry',n:L('Повтор в канал'),h:L('Если за 20 с повтора не слышно, а репитеры рядом есть, сообщение уходит в эфир ещё раз; второй копии у получателей не будет'),t:'sw'}],
  {k:'relay',n:L('Ретрансляция'),h:L('Пересылать чужие пакеты MeshCore'),t:'sw'},
  {k:'hops',n:L('Предел ретрансляции'),h:L('При ретрансляции: пересылать чужой пакет, только если он прошёл меньше ретрансляторов. 0 — не пересылать. На свои сообщения не влияет'),t:'num',min:0,max:7,step:1},
  ...config.path_hash===undefined?[]:[{k:'path_hash',n:L('Размер хэша пути'),h:L('Байт на каждую пересылку в наших flood-пакетах; 2–3 реже путают узлы в большой сети, но старые прошивки MeshCore такие пакеты не пересылают'),t:'sel',o:[[1,L('1 байт')],[2,L('2 байта')],[3,L('3 байта')]]}],
@@ -1603,6 +1642,7 @@ function fields(page){const h=heltec();return page==='radio'?[
  {k:'notify_words',n:L('Ключевые слова платы'),h:L('Считаются упоминанием; через запятую, до 96 байт UTF-8'),t:'text',max:96}],
  {k:'dim_after',n:L('Гасить экран, с'),h:L('0 = выкл, 10–600 с'),t:'num',min:0,max:600,step:10},
  ...config.double_back===undefined?[]:[{k:'double_back',n:L('Двойной клик — назад'),h:L('Как в штатной MeshCore; одиночный клик срабатывает на 0,4 с позже'),t:'sw'}],
+ ...config.flip===undefined?[]:[{k:'flip',n:L('Перевернуть экран'),h:L('Изображение на экране платы вверх ногами: для корпуса, где плата стоит иначе'),t:'sw'}],
  ...h||config.lock_details===undefined?[]:[{k:'lock_details',n:L('Экран блокировки'),h:L('Соперник и ход в шахматах, отправитель сообщения'),t:'sel',o:[[true,L('Подробно')],[false,L('Скрыто')]]}],
  ...absent(5)?[]:[{k:'gps',n:extGps()?L('Внешний GPS'):L('Приёмник GPS'),h:L('Питание приёмника'),t:'sw'}],
  {k:'utc_offset',n:L('Смещение UTC'),h:L('Местное время, шаг 15 минут'),t:'sel',o:utcOptions()},
@@ -1611,7 +1651,7 @@ document.addEventListener('change',async e=>{const k=e.target.dataset.chpolicy;i
 let draft={};
 const same=(k,a,b)=>k==='frequency'?Math.abs(a-b)<.0005:a===b;
 function buildEditor(page){draft={...config};const form=$(page+'Form');
- form.innerHTML=fields(page).map(f=>{const v=config[f.k],id='set-'+f.k;let c;
+ form.innerHTML=(page==='radio'?countryBox():'')+fields(page).map(f=>{const v=config[f.k],id='set-'+f.k;let c;
   if(f.t==='sel')c=`<select id="${id}" data-k="${f.k}">${f.o.map(([val,label])=>`<option value='${JSON.stringify(val)}'${same(f.k,val,v)?' selected':''}>${label}</option>`).join('')}</select>`;
   else if(f.t==='sw')c=`<button type="button" id="${id}" class="sw${v?' on':''}" data-k="${f.k}" role="switch" aria-checked="${!!v}"></button>`;
   else if(f.t==='range')c=`<input type="range" id="${id}" data-k="${f.k}" min="${f.min}" max="${f.max}" step="${f.step}" value="${v}"><b style="width:34px;text-align:right" id="${id}-v">${v}</b>`;
@@ -1653,8 +1693,8 @@ const netText=r=>L`${Number(r.frequency).toFixed(3)} МГц · BW ${r.bandwidth}
 const sameRadio=(a,b)=>Math.abs(a.frequency-b.frequency)<.0005&&a.bandwidth===b.bandwidth&&a.sf===b.sf&&a.cr===b.cr;
 function fwSince(v){const a=String(status.firmware||'').split('.').map(Number),b=v.split('.').map(Number);for(let i=0;i<3;i++)if((a[i]||0)!==b[i])return (a[i]||0)>b[i];return true}
 // Why a profile does not fit this board, or '' (the board's range, Config::valid).
-function netFits(r){if(!(r.frequency>=863&&r.frequency<=870))return L`${Number(r.frequency).toFixed(3)} МГц вне диапазона платы MeshMesh (863–870 МГц)`;
- if(![62.5,125,250,500].includes(r.bandwidth))return L`Полоса ${r.bandwidth} кГц не поддерживается`;if(!(r.sf>=7&&r.sf<=12)||!(r.cr>=5&&r.cr<=8))return L('SF или CR вне допустимых значений');return ''}
+function netFits(r){if(!inBand(r.frequency))return L`${Number(r.frequency).toFixed(3)} МГц вне диапазона платы MeshMesh (${wideBand()?'863–870, 902–928':'863–870'} МГц)`;
+ if(![62.5,125,250,500].includes(r.bandwidth))return L`Полоса ${r.bandwidth} кГц не поддерживается`;if(!(r.sf>=(status.sf_min||7)&&r.sf<=12)||!(r.cr>=5&&r.cr<=8))return L('SF или CR вне допустимых значений');return ''}
 async function netLoad(){if(netCat!==undefined)return;let bundled=null;
  try{const r=await fetch('networks.json',{cache:'no-cache'});if(r.ok)bundled=netValid(await r.json())}catch{}
  netCat=[netValid(store('networks')),bundled].filter(Boolean).sort((a,b)=>String(b.updated).localeCompare(String(a.updated)))[0]||null}

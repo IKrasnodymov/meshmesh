@@ -306,7 +306,7 @@
  "net.already": "La scheda ha già queste impostazioni",
  "net.previous": "Ripristina le precedenti ({radio})",
  "net.disconnect": "Scollega",
- "net.outOfRange": "MeshMesh funziona a 863–870 MHz: questa rete non si può scrivere su una scheda con MeshMesh.",
+ "net.outOfRange": "MeshMesh funziona a 863–870 / 902–928 MHz: questa rete non si può scrivere su una scheda con MeshMesh.",
  "net.badBandwidth": "MeshMesh supporta una banda di 62.5, 125, 250 o 500 kHz.",
  "net.noCatalogue": "Nessun catalogo: premi «Aggiorna catalogo» (serve internet).",
  "net.more": "Mostra altri ({n})",
@@ -366,5 +366,11 @@
  "shot.m9-home-folder": "Il menu con la cartella Giochi",
  "shot.heltec-checkers-move": "Dama con un solo pulsante: una mossa proposta",
  "shot.heltec-sea-hunt": "Battaglia navale su OLED: finire la nave colpita",
- "doc.games": "Dama, battaglia navale, cartelle"
+ "doc.games": "Dama, battaglia navale, cartelle",
+ "f.resend.t": "Messaggi che arrivano",
+ "f.resend.d": "La scheda ascolta prima di trasmettere e aspetta mentre arriva un altro pacchetto. Un messaggio di canale che nessun ripetitore ha ritrasmesso va in onda da solo ancora una volta, come lo stesso pacchetto, quindi nessuno lo vede due volte. Un messaggio non arrivato ha il pulsante «Invia di nuovo» sulla pagina, nell'app e sugli schermi. La pagina e l'app cercano anche nelle chat e fuori dall'Europa le impostazioni del paese si scelgono da un elenco (863–870 e 902–928 MHz).",
+ "shot.m9-chat-resend": "M9: OK invia di nuovo un messaggio non consegnato",
+ "shot.heltec-resend-menu": "Un pulsante: «Invia di nuovo» nel menu del messaggio",
+ "shot.web-again": "Pagina e app: un messaggio non consegnato",
+ "shot.web-search": "Pagina e app: ricerca in tutte le chat"
 }

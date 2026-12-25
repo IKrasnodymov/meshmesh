@@ -306,7 +306,7 @@
  "net.already": "Die Platine hat diese Einstellungen schon",
  "net.previous": "Vorige wiederherstellen ({radio})",
  "net.disconnect": "Trennen",
- "net.outOfRange": "MeshMesh arbeitet in 863–870 MHz: Dieses Netz lässt sich nicht auf eine Platine mit MeshMesh schreiben.",
+ "net.outOfRange": "MeshMesh arbeitet in 863–870 / 902–928 MHz: Dieses Netz lässt sich nicht auf eine Platine mit MeshMesh schreiben.",
  "net.badBandwidth": "MeshMesh unterstützt eine Bandbreite von 62.5, 125, 250 oder 500 kHz.",
  "net.noCatalogue": "Kein Verzeichnis: „Verzeichnis aktualisieren“ drücken (Internet nötig).",
  "net.more": "Mehr zeigen ({n})",
@@ -366,5 +366,11 @@
  "shot.m9-home-folder": "Das Menü mit dem Ordner „Spiele“",
  "shot.heltec-checkers-move": "Dame mit einer Taste: ein Zug wird vorgeschlagen",
  "shot.heltec-sea-hunt": "Seeschlacht auf einem OLED: das getroffene Schiff versenken",
- "doc.games": "Dame, Seeschlacht, Ordner"
+ "doc.games": "Dame, Seeschlacht, Ordner",
+ "f.resend.t": "Nachrichten, die ankommen",
+ "f.resend.d": "Die Platine hört vor dem Senden und wartet, solange ein anderes Paket eintrifft. Eine Kanalnachricht, die kein Repeater hörbar weitergegeben hat, geht von selbst noch einmal als dasselbe Paket auf Sendung, sodass niemand sie doppelt sieht. Eine nicht angekommene Nachricht hat den Knopf „Erneut senden“: auf der Seite, in der App und auf den Bildschirmen. Seite und App durchsuchen auch die Chats, und außerhalb Europas wählt man die Einstellungen seines Landes aus einer Liste (863–870 und 902–928 MHz).",
+ "shot.m9-chat-resend": "M9: OK sendet eine nicht zugestellte Nachricht erneut",
+ "shot.heltec-resend-menu": "Ein Knopf: „Erneut senden“ im Menü der Nachricht",
+ "shot.web-again": "Seite und App: eine nicht zugestellte Nachricht",
+ "shot.web-search": "Seite und App: Suche in allen Chats"
 }

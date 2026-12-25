@@ -11,7 +11,7 @@ over Bluetooth or USB ([companion.md](companion.md)).
 ## Settings and discovery
 
 On both devices: 868.731 MHz, BW 62.5 kHz, SF8, CR 4/6, chip power
-10 dBm. MeshCore preamble: 32 symbols at SF7–8, 16 at SF9–12; sync word 0x12.
+10 dBm. MeshCore preamble: 32 symbols at SF5–8, 16 at SF9–12; sync word 0x12.
 The radio parameters must match on the third-party device. Matching the
 frequency alone is not enough. Meshtastic and the old MM/1 are not supported by this radio layer.
 

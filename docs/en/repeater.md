@@ -75,7 +75,7 @@ Regions (`region def`, `region put`, `region allowf` and the other MeshCore 1.17
 CLI; an example for the Moscow region scheme and the region search from a normal board are in `docs/en/regions.md`.
 
 Changes through the CLI are checked against the board's limits. This applies to `set radio`, `set freq`, `set tx` and
-`set name`. Limits: 863–870 MHz, BW 62.5/125/250/500, SF7–12, CR5–8, 0–MAX dBm, name 1–24 bytes.
+`set name`. Limits: 863–870 and 902–928 MHz, BW 62.5/125/250/500, SF5–12 (SX1276: SF7–12), CR5–8, 0–MAX dBm, name 1–24 bytes.
 Out-of-range values are rejected with an `Error: …` message. Radio settings, as in the stock firmware, take effect
 after a restart; power — immediately.
 

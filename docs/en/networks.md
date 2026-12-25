@@ -11,8 +11,20 @@ Only the four parameters a network shares: frequency, bandwidth, SF and CR. Powe
 region, keys and contacts stay. Installing firmware never changes radio settings. A profile is written to a board
 only when the user has chosen a network and confirmed the write.
 
-MeshMesh works in 863–870 MHz with a bandwidth of 62.5, 125, 250 or 500 kHz. Networks outside that range (433 MHz,
+MeshMesh works in 863–870 and (since 0.35.0) 902–928 MHz with a bandwidth of 62.5, 125, 250 or 500 kHz. Networks outside these ranges (433 MHz,
 for example) are listed but cannot be written to a MeshMesh board.
+
+## Country settings (0.35.0)
+
+Above the radio fields of the page and the app there is a "Country settings" list: the frequency, bandwidth, SF and CR suggested
+by the MeshCore app (`api.meshcore.nz`, December 2026) for the USA, Canada, Australia, New Zealand, Brazil, Costa Rica, Thailand,
+Vietnam and European countries. Choosing one only fills in the fields; "Save changes" writes them to the board. The firmware does
+not know which country the board is in: the owner checks the allowed power, airtime and the frequency itself. The board and
+antenna must be made for the band; 433/470 MHz versions are not supported. The automatic network search (`netfind`) still
+transmits in 863–870 MHz only.
+
+On the M9 and T-Deck the frequency can be typed in kilohertz: `910525` is 910.525 MHz. SF5 and SF6 are available on boards with the
+SX1262 and LR1110. The SX1276 (T-LoRa V2.1-1.6) starts at SF7: below that it works only without the packet header MeshCore needs.
 
 ## Catalogue
 
@@ -42,7 +54,7 @@ opening it shows two steps.
    talks the MeshCore companion protocol, so it works with MeshMesh 0.9.0+ and the stock MeshCore companion alike.
 3. The site shows the board's name, model and firmware, its current and the new settings. When the network is in another
    band than the board's current frequency (433 / 868 / 915 MHz), writing needs the box "The board and antenna are
-   made for … MHz". A MeshMesh board cannot get a frequency outside 863–870 MHz.
+   made for … MHz". A MeshMesh board cannot get a frequency outside 863–870 and 902–928 MHz (before 0.35.0 only 863–870).
 4. "Write to this board" confirms each board. The site checks what was written, keeps the board's previous settings
    (by its key) and disconnects, so the next board can be connected. Connecting the same board again offers "Return
    the previous ones".

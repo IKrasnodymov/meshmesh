@@ -40,6 +40,8 @@ SHOTS = {
     'web-homing': ('homing', 'homing=1', '', False),
     'web-motion': ('motion', 'csi=1', '', False),
     'web-board': ('board/3F2A', '', '', False),
+    'web-again': ('chat/B0B5A11E7C42D9E3', '', "const m=history.filter(x=>x.outgoing&&x.destination==='B0B5A11E7C42D9E3').pop();m.status=4;renderChat();scrollTo(0,document.body.scrollHeight)", False),
+    'web-search': ('chats', '', "$('findText').value='V4';renderFound()", False),
     'web-radio': ('radio', '', '', False),
     # The networks catalogue: a network chosen in the list, then a test that runs (state of the page only).
     'web-networks': ('radio', '', "netAction('open').then(()=>{netPick.net='mow-01';renderNetList()})", False),

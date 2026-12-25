@@ -8,6 +8,7 @@ Hardware hardware;
 int heltecFemTx=46;
 // Level 0 switches the OLED panel off (no static image left to burn in); any other level dims it.
 void Hardware::brightness(uint8_t level) {if(!level){display.ssd1306_command(SSD1306_DISPLAYOFF);return;}display.ssd1306_command(SSD1306_DISPLAYON);oledLevel(level,false,[this](uint8_t c){display.ssd1306_command(c);});}
+void Hardware::flip(){display.setRotation(config.flip?2:0);}
 void Hardware::setGps(bool enabled) {
   gpsEnabled=enabled;pinMode(pins::gpsEnable,OUTPUT);digitalWrite(pins::gpsEnable,enabled?LOW:HIGH);
   if(enabled)Serial1.begin(9600,SERIAL_8N1,pins::gpsRx,pins::gpsTx);else Serial1.end();
@@ -29,7 +30,7 @@ void Hardware::begin() {
   pinMode(pins::radioCs,OUTPUT);digitalWrite(pins::radioCs,HIGH);
   SPI.begin(pins::spiClock,pins::spiMiso,pins::spiMosi);
   Wire.begin(pins::sda,pins::scl,400000);Wire.setTimeOut(20);
-  display.begin(SSD1306_SWITCHCAPVCC,0x3c,true,false);display.clearDisplay();display.setRotation(0);brightness(config.brightness);
+  display.begin(SSD1306_SWITCHCAPVCC,0x3c,true,false);display.clearDisplay();flip();brightness(config.brightness);
   canvas=new GFXcanvas16(128,64);if(!canvas || !canvas->getBuffer()) {Serial.println("FATAL framebuffer");while(true)delay(1000);}
   font.begin(*canvas);font.setFont(u8g2_font_6x13_t_cyrillic);font.setFontMode(1);canvas->fillScreen(0);text(0,13,"MeshMesh");flush();
   pinMode(pins::button,INPUT_PULLUP);

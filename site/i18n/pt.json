@@ -306,7 +306,7 @@
  "net.already": "A placa já tem estas configurações",
  "net.previous": "Voltar às anteriores ({radio})",
  "net.disconnect": "Desconectar",
- "net.outOfRange": "O MeshMesh funciona em 863–870 MHz: esta rede não pode ser gravada em uma placa com MeshMesh.",
+ "net.outOfRange": "O MeshMesh funciona em 863–870 / 902–928 MHz: esta rede não pode ser gravada em uma placa com MeshMesh.",
  "net.badBandwidth": "O MeshMesh suporta largura de banda de 62.5, 125, 250 ou 500 kHz.",
  "net.noCatalogue": "Sem catálogo: clique em «Atualizar catálogo» (precisa de internet).",
  "net.more": "Mostrar mais ({n})",
@@ -366,5 +366,11 @@
  "shot.m9-home-folder": "O menu com a pasta Jogos",
  "shot.heltec-checkers-move": "Damas com um botão: o lance sugerido",
  "shot.heltec-sea-hunt": "Batalha naval no OLED: afundar o navio atingido",
- "doc.games": "Damas, batalha naval, pastas"
+ "doc.games": "Damas, batalha naval, pastas",
+ "f.resend.t": "Mensagens que chegam",
+ "f.resend.d": "A placa escuta antes de transmitir e espera enquanto outro pacote está chegando. Uma mensagem de canal que nenhum repetidor retransmitiu vai ao ar mais uma vez sozinha, como o mesmo pacote, então ninguém a vê duas vezes. Uma mensagem que não chegou tem o botão «Enviar novamente» na página, no aplicativo e nas telas. A página e o aplicativo também buscam nas conversas, e fora da Europa as configurações do país são escolhidas de uma lista (863–870 e 902–928 MHz).",
+ "shot.m9-chat-resend": "M9: OK envia novamente uma mensagem não entregue",
+ "shot.heltec-resend-menu": "Um botão: «Enviar novamente» no menu da mensagem",
+ "shot.web-again": "Página e aplicativo: uma mensagem não entregue",
+ "shot.web-search": "Página e aplicativo: busca em todas as conversas"
 }

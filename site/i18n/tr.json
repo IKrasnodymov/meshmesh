@@ -306,7 +306,7 @@
  "net.already": "Kartta bu ayarlar zaten var",
  "net.previous": "Öncekilere dön ({radio})",
  "net.disconnect": "Bağlantıyı kes",
- "net.outOfRange": "MeshMesh 863–870 MHz'de çalışır: bu ağ MeshMesh'li bir karta yazılamaz.",
+ "net.outOfRange": "MeshMesh 863–870 / 902–928 MHz'de çalışır: bu ağ MeshMesh'li bir karta yazılamaz.",
  "net.badBandwidth": "MeshMesh 62.5, 125, 250 veya 500 kHz bant genişliğini destekler.",
  "net.noCatalogue": "Katalog yok: «Kataloğu güncelle» düğmesine basın (internet gerekir).",
  "net.more": "Daha fazla göster ({n})",
@@ -366,5 +366,11 @@
  "shot.m9-home-folder": "«Oyunlar» klasörlü menü",
  "shot.heltec-checkers-move": "Tek düğmeyle dama: hamle öneriliyor",
  "shot.heltec-sea-hunt": "OLED üzerinde Amiral Battı: vurulan gemiyi batır",
- "doc.games": "Dama, Amiral Battı, klasörler"
+ "doc.games": "Dama, Amiral Battı, klasörler",
+ "f.resend.t": "Yerine ulaşan mesajlar",
+ "f.resend.d": "Kart göndermeden önce dinler ve başka bir paket gelirken bekler. Hiçbir tekrarlayıcının ilettiği duyulmayan kanal mesajı, aynı paket olarak kendiliğinden bir kez daha yayınlanır; bu yüzden kimse onu iki kez görmez. Ulaşmayan mesajın sayfada, uygulamada ve ekranlarda «Yeniden gönder» düğmesi vardır. Sayfa ve uygulama sohbetlerde arama da yapar; Avrupa dışında ülke ayarları listeden seçilir (863–870 ve 902–928 MHz).",
+ "shot.m9-chat-resend": "M9: OK, teslim edilmeyen mesajı yeniden gönderir",
+ "shot.heltec-resend-menu": "Tek düğme: mesaj menüsünde «Yeniden gönder»",
+ "shot.web-again": "Sayfa ve uygulama: teslim edilmeyen mesaj",
+ "shot.web-search": "Sayfa ve uygulama: tüm sohbetlerde arama"
 }

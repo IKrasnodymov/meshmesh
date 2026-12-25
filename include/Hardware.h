@@ -66,6 +66,9 @@ class Hardware {
 #endif
   void brightness(uint8_t level);
   void setGps(bool enabled);
+#if defined(MM_FLIP)
+  void flip(); // the picture as config.flip says
+#endif
   void beep();
   void ping(uint16_t hz,uint16_t ms);
   void flush();

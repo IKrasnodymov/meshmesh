@@ -306,7 +306,7 @@
  "net.already": "La carte a déjà ces réglages",
  "net.previous": "Rétablir les précédents ({radio})",
  "net.disconnect": "Déconnecter",
- "net.outOfRange": "MeshMesh fonctionne entre 863 et 870 MHz : ce réseau ne peut pas être écrit sur une carte MeshMesh.",
+ "net.outOfRange": "MeshMesh fonctionne entre 863 et 870 / 902–928 MHz : ce réseau ne peut pas être écrit sur une carte MeshMesh.",
  "net.badBandwidth": "MeshMesh prend en charge une bande passante de 62.5, 125, 250 ou 500 kHz.",
  "net.noCatalogue": "Pas de catalogue : appuyez sur « Mettre à jour le catalogue » (internet requis).",
  "net.more": "Afficher plus ({n})",
@@ -366,5 +366,11 @@
  "shot.m9-home-folder": "Le menu avec le dossier Jeux",
  "shot.heltec-checkers-move": "Les dames avec un seul bouton : un coup proposé",
  "shot.heltec-sea-hunt": "Bataille navale sur OLED : achever le navire touché",
- "doc.games": "Dames, bataille navale, dossiers"
+ "doc.games": "Dames, bataille navale, dossiers",
+ "f.resend.t": "Des messages qui arrivent",
+ "f.resend.d": "La carte écoute avant d'émettre et attend tant qu'un autre paquet arrive. Un message de canal qu'aucun répéteur n'a relayé repart de lui-même une seconde fois, sous la forme du même paquet : personne ne le voit en double. Un message non parvenu a un bouton « Envoyer à nouveau » sur la page, dans l'application et sur les écrans. La page et l'application cherchent aussi dans les discussions et, hors d'Europe, les réglages du pays se choisissent dans une liste (863–870 et 902–928 MHz).",
+ "shot.m9-chat-resend": "M9 : OK renvoie un message non remis",
+ "shot.heltec-resend-menu": "Un bouton : « Envoyer à nouveau » dans le menu du message",
+ "shot.web-again": "Page et application : un message non remis",
+ "shot.web-search": "Page et application : recherche dans toutes les discussions"
 }

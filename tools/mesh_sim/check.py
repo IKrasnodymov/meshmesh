@@ -24,7 +24,10 @@ class Node:
         self.name = name
         self.p = subprocess.Popen([program, name, str(seed)] + (['relay'] if relay else []), stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, text=True, bufsize=1 << 16)
-        self.id = self.p.stdout.readline().split()[1]
+        ready = self.p.stdout.readline().split()
+        if len(ready) != 3 or ready[2] != '1':
+            raise SystemExit(f'{name}: the program did not start (its messages are above): {ready}')
+        self.id = ready[1]
         self.messages = {}  # id -> the last state
         self.sent = []  # (start, end, bytes)
 
@@ -135,6 +138,21 @@ def direct(program, seed):
     air.run(20000)
     expect(len(air.copies('B', 'hello')) == 1, 'copies: %d' % len(air.copies('B', 'hello')))
     return air, f"delivered in {m()['at'] - asked} ms"
+
+
+def factors(program, seed):
+    """The lowest spreading factors: the exchange and the busy channel work with their shorter symbols too."""
+    for sf in (5, 6):
+        air = Air(program, 'AB', ['AB'], seed)
+        for n in air.nodes.values():
+            expect(n.ask(f'sf {sf}') == ['ok 1'], f'SF{sf} refused')
+        air.meet()
+        m = air.text('A', 'B', f'SF{sf}')
+        expect(air.run(15000, lambda: m()['status'] == DELIVERED), f'SF{sf}: not delivered: {m()}')
+        expect(m()['tries'] == 1, f"SF{sf}: {m()['tries']} tries without a loss")
+        if sf == 5:
+            air.close()
+    return air, 'SF5 and SF6 delivered'
 
 
 def listen(program, seed):
@@ -255,7 +273,70 @@ def nocrc(program, seed):
     return air, 'dropped'
 
 
-CHECKS = [direct, listen, noise, retry, silence, relayed, channel, nocrc]
+def group(data):
+    """A channel message on the air (header: payload type 5), not an advert or an ACK."""
+    return int(data[:2], 16) >> 2 & 15 == 5
+
+
+def unheard(program, seed):
+    """The repeater missed a channel message: it goes out once more. The sender missed the repeat: the same, and
+    the others still show one copy. Without a repeater near nothing is repeated."""
+    air = Air(program, 'ARC', ['AR', 'RC'], seed, relays='R')
+    air.meet()
+    a = air.nodes['A']
+    ours = lambda n: [x for x in a.sent[n:] if group(x[2])]
+    lost = []
+    air.loss = lambda src, dst, data: src is a and group(data) and not lost and not lost.append(1)
+    n = len(a.sent)
+    m = air.text('A', None, 'missed')
+    air.run(60000)
+    expect(len(ours(n)) == 2 and ours(n)[0][2] == ours(n)[1][2], f'{len(ours(n))} sendings of the same packet')
+    expect(m()['heard'] >= 1 and m()['status'] == SENT and len(air.copies('C', 'missed')) == 1, f'after the repeat: {m()}')
+    air.loss = lambda src, dst, data: dst is a and group(data)
+    n = len(a.sent)
+    m = air.text('A', None, 'deaf')
+    air.run(90000)
+    expect(len(ours(n)) == 2 and m()['status'] == SENT, f'{len(ours(n))} sendings, {m()}')
+    expect(len(air.copies('C', 'deaf')) == 1 and len(air.copies('R', 'deaf')) == 1, 'a second copy shown')
+    pair = Air(program, 'AB', ['AB'], seed)
+    pair.meet()
+    n = len(pair.nodes['A'].sent)
+    pair.text('A', None, 'alone')
+    pair.run(60000)
+    sent = len(pair.nodes['A'].sent) - n
+    pair.close()
+    expect(sent == 1, f'{sent} sendings without a repeater near')
+    return air, 'sent twice, shown once'
+
+
+def resend(program, seed):
+    """"Send again": a failed direct message goes out anew and is delivered; a channel message is the same packet."""
+    air = Air(program, 'AB', ['AB'], seed)
+    air.meet()
+    a = air.nodes['A']
+    air.loss = lambda src, dst, data: True
+    m = air.text('A', 'B', 'again')
+    expect(air.run(200000, lambda: m()['status'] == FAILED), 'not failed')
+    air.loss = lambda src, dst, data: False
+    expect(a.ask(f"resend {m()['id']}") == ['ok 1'], 'refused')
+    expect(a.ask(f"resend {m()['id']}") == ['ok 0'], 'accepted twice')
+    expect(air.run(60000, lambda: m()['status'] == DELIVERED), f'not delivered: {m()}')
+    air.run(5000)
+    expect(len(air.copies('B', 'again')) == 1, 'copies differ from one')
+    n = len(a.sent)
+    m = air.text('A', None, 'all again')
+    air.run(20000)
+    expect(a.ask(f"resend {m()['id']}") == ['ok 0'], 'channel: accepted too early')
+    air.run(15000)
+    expect(a.ask(f"resend {m()['id']}") == ['ok 1'], 'channel: refused')
+    air.run(20000)
+    sent = [x[2] for x in a.sent[n:] if group(x[2])]
+    expect(len(sent) == 2 and sent[0] == sent[1] and m()['status'] == SENT, f'channel: {len(sent)} sendings, {m()}')
+    expect(len(air.copies('B', 'all again')) == 1, 'channel: copies differ from one')
+    return air, 'delivered after "send again"'
+
+
+CHECKS = [direct, factors, listen, noise, retry, silence, relayed, channel, unheard, resend, nocrc]
 
 
 def one(job):

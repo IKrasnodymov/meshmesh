@@ -123,6 +123,15 @@ void Hardware::brightness(uint8_t level) {
   (void)level;
 #endif
 }
+#if defined(MM_FLIP)
+void Hardware::flip() {
+#if defined(MM_PANEL_ST7735)
+  tft.setRotation(config.flip?3:1);
+#else
+  oled.setRotation(config.flip?2:0);
+#endif
+}
+#endif
 void Hardware::setGps(bool enabled) {
   gpsEnabled=enabled&&pins::gpsRx>=0;if(pins::gpsRx<0)return;
   output(pins::gpsEnable,enabled?pins::gpsOn:!pins::gpsOn);output(pins::gpsReset,HIGH);
@@ -146,9 +155,9 @@ void Hardware::begin() {
   if(pins::oledReset>=0){output(pins::oledReset,HIGH);delay(1);digitalWrite(pins::oledReset,LOW);delay(10);digitalWrite(pins::oledReset,HIGH);delay(10);}
   uint8_t address=probe(Wire,0x3c)?0x3c:probe(Wire,0x3d)?0x3d:0;
 #if defined(MM_PANEL_SSD1306)
-  if(address&&oled.begin(SSD1306_SWITCHCAPVCC,address,true,false))panel=&oled;
+  if(address&&oled.begin(SSD1306_SWITCHCAPVCC,address,true,false)){panel=&oled;flip();}
 #else
-  if(address&&oled.begin(address,true))panel=&oled;
+  if(address&&oled.begin(address,true)){panel=&oled;flip();}
 #endif
   if(panel){oled.clearDisplay();oled.display();}
 #elif defined(MM_PANEL_ST7735)

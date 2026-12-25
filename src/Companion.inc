@@ -150,7 +150,7 @@ struct CompanionCore {
   // A CLI command to a repeater or room: one packet with this node's time (the server's replay check), no ACK.
   if(type==TextCli){char line[MAX_TEXT_LEN+1];memcpy(line,text,size);line[size]=0;uint32_t timeout;
    sentReply(core()->sendCommandData(*c,coreRtc.getCurrentTimeUnique(),attempt,line,timeout),0,timeout);return;}
-  MeshRadio::Pending* slot=nullptr;for(auto& w:r.pending)if(!w.active){slot=&w;break;}if(!slot){err(ErrTableFull);return;}
+  MeshRadio::Pending* slot=r.freeSlot();if(!slot){err(ErrTableFull);return;}
   Sent* again=nullptr;for(auto& s:sent)if(s.id&&s.to==to&&s.stamp==stamp){again=&s;break;}
   auto& w=*slot;w={};w.active=true;w.app=true;w.appAttempt=attempt;w.wireTimestamp=stamp;w.scoped=r.scopeKey(-1,w.scopeKey);
   auto& m=w.message;m.source=r.nodeId;m.destination=to;m.session=config.bootCounter;m.id=again?again->id:++r.sequence;m.timestamp=time(nullptr);m.outgoing=true;

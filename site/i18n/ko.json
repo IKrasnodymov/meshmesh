@@ -306,7 +306,7 @@
  "net.already": "보드에 이미 이 설정이 있습니다",
  "net.previous": "이전 설정으로({radio})",
  "net.disconnect": "연결 끊기",
- "net.outOfRange": "MeshMesh는 863–870 MHz에서 작동합니다: 이 네트워크는 MeshMesh 보드에 쓸 수 없습니다.",
+ "net.outOfRange": "MeshMesh는 863–870 / 902–928 MHz에서 작동합니다: 이 네트워크는 MeshMesh 보드에 쓸 수 없습니다.",
  "net.badBandwidth": "MeshMesh는 62.5, 125, 250, 500 kHz 대역폭을 지원합니다.",
  "net.noCatalogue": "카탈로그 없음: «카탈로그 업데이트»를 누르세요(인터넷 필요).",
  "net.more": "더 보기({n})",
@@ -366,5 +366,11 @@
  "shot.m9-home-folder": "«게임» 폴더가 있는 메뉴",
  "shot.heltec-checkers-move": "버튼 하나로 두는 체커: 수를 제안",
  "shot.heltec-sea-hunt": "OLED의 해전: 맞힌 함선을 마저 격침",
- "doc.games": "체커, 해전, 폴더"
+ "doc.games": "체커, 해전, 폴더",
+ "f.resend.t": "도착하는 메시지",
+ "f.resend.d": "보드는 송신 전에 먼저 듣고, 다른 패킷이 들어오는 동안 기다립니다. 어떤 중계기도 전달하는 소리가 들리지 않은 채널 메시지는 같은 패킷으로 자동으로 한 번 더 송신되므로 아무도 두 번 보지 않습니다. 도착하지 않은 메시지에는 페이지, 앱, 화면에 '다시 보내기' 버튼이 있습니다. 페이지와 앱에서는 채팅 검색도 되고, 유럽 밖에서는 목록에서 국가 설정을 고릅니다 (863–870 및 902–928 MHz).",
+ "shot.m9-chat-resend": "M9: OK로 전달되지 않은 메시지를 다시 보내기",
+ "shot.heltec-resend-menu": "버튼 하나: 메시지 메뉴의 '다시 보내기'",
+ "shot.web-again": "페이지와 앱: 전달되지 않은 메시지",
+ "shot.web-search": "페이지와 앱: 모든 채팅에서 검색"
 }

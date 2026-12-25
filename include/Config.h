@@ -42,6 +42,8 @@ struct Config {
   // during a test ("radio try") the saved one: the test lives in memory only, a restart brings the saved one back.
   RadioProfile previous,trial;
   bool netAuto=true; // the network search runs by itself near a catalogue place with other profiles (NetFind.h)
+  bool flip=false; // the picture turned by 180 degrees (boards with MM_FLIP)
+  bool channelRetry=true; // a channel message no repeater was heard passing on is sent once more (MeshRadio.h)
   bool doubleBack=false; // one-button boards: a double click steps back (single clicks then wait for a second one)
   RadioProfile radio() const {RadioProfile r;r.frequency=frequency;r.bandwidth=bandwidth;r.sf=sf;r.cr=cr;return r;}
   void setRadio(const RadioProfile& r){frequency=r.frequency;bandwidth=r.bandwidth;sf=r.sf;cr=r.cr;}
@@ -49,6 +51,10 @@ struct Config {
   void load();
   bool save();
   bool valid() const;
+  // The bands of these boards: 863-870 MHz and 902-928 MHz (the Americas, Australia, New Zealand, South-East Asia); the
+  // frequencies between them belong to other services. What a country allows is up to the user. step: by kHz, over the gap.
+  static bool band(float mhz){return (mhz>=863&&mhz<=870)||(mhz>=902&&mhz<=928);}
+  static float step(float mhz,int khz){long k=lroundf(mhz*1000)+khz;if(k>870000&&k<902000)k=khz>0?902000:870000;return constrain(k,863000L,928000L)/1000.f;}
   String keyHex() const;
   bool setKey(const String& text);
   bool saveRole(uint8_t next); // stored for the next boot; role stays the running one

@@ -306,7 +306,7 @@
  "net.already": "Papan sudah memakai pengaturan ini",
  "net.previous": "Kembalikan yang sebelumnya ({radio})",
  "net.disconnect": "Putuskan",
- "net.outOfRange": "MeshMesh bekerja di 863–870 MHz: jaringan ini tidak bisa ditulis ke papan dengan MeshMesh.",
+ "net.outOfRange": "MeshMesh bekerja di 863–870 / 902–928 MHz: jaringan ini tidak bisa ditulis ke papan dengan MeshMesh.",
  "net.badBandwidth": "MeshMesh mendukung bandwidth 62.5, 125, 250, atau 500 kHz.",
  "net.noCatalogue": "Tidak ada katalog: tekan «Perbarui katalog» (perlu internet).",
  "net.more": "Tampilkan lagi ({n})",
@@ -366,5 +366,11 @@
  "shot.m9-home-folder": "Menu dengan folder Game",
  "shot.heltec-checkers-move": "Dam dengan satu tombol: langkah ditawarkan",
  "shot.heltec-sea-hunt": "Perang laut di OLED: habisi kapal yang kena",
- "doc.games": "Dam, perang laut, folder"
+ "doc.games": "Dam, perang laut, folder",
+ "f.resend.t": "Pesan yang sampai",
+ "f.resend.d": "Papan mendengarkan sebelum mengirim dan menunggu selama paket lain sedang masuk. Pesan kanal yang tidak terdengar diteruskan oleh repeater mana pun dipancarkan sekali lagi dengan sendirinya sebagai paket yang sama, jadi tidak ada yang melihatnya dua kali. Pesan yang tidak sampai punya tombol “Kirim lagi” di halaman, di aplikasi, dan di layar. Halaman dan aplikasi juga mencari di obrolan, dan di luar Eropa pengaturan negara dipilih dari daftar (863–870 dan 902–928 MHz).",
+ "shot.m9-chat-resend": "M9: OK mengirim lagi pesan yang tidak sampai",
+ "shot.heltec-resend-menu": "Satu tombol: “Kirim lagi” di menu pesan",
+ "shot.web-again": "Halaman dan aplikasi: pesan yang tidak sampai",
+ "shot.web-search": "Halaman dan aplikasi: pencarian di semua obrolan"
 }

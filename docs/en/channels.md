@@ -72,6 +72,24 @@ A channel's ID in the history is `FF` followed by the first 7 bytes of SHA-256 o
 A channel that was left disappears from the list; its messages stay in the history and come back when it
 is joined again. Public cannot be removed.
 
+## Repeat and "Send again" (0.35.0)
+
+Channels have no ACK: the only sign that a message went further is its repeat, when the board hears a repeater passing it on.
+If there is none within 20 s, the board sends the same packet once more by itself. Its time and text are unchanged, so nodes
+that already have the message show no second copy and repeaters do not pass it on again. Nothing is repeated if the board has
+heard no packet through a repeater in the last hour: there is nobody to wait for. The switch is "Radio → Repeat in channels" on the
+page and in the app, or `set {"channel_retry":false}`. Wardrive pings are not repeated.
+
+A direct message without an ACK after three attempts, and a channel message whose repeat was not heard, can be sent by hand:
+
+- **Page and app**: "Send again" under the message.
+- **M9 and T-Deck**: OK with an empty input line when the last message of the chat did not arrive; the line says so.
+- **OLED boards and T114**: the first item of the message menu.
+- **USB and BLE**: `resend SESSION ID` (both numbers are in `messages`).
+
+A channel message goes out as the same packet. A direct one is a new packet, because nodes drop a packet they have seen without
+an ACK. So if only the ACK was lost, the recipient sees the text twice. Messages sent before a restart go out as new ones.
+
 ## Limits
 
 - One transceiver: channels work on the current radio profile; a channel on another frequency is not heard.

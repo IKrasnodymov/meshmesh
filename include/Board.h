@@ -133,6 +133,14 @@
 #ifndef MM_GPS_DEFAULT
 #define MM_GPS_DEFAULT false
 #endif
+#define MM_TEXT2(x) #x
+#define MM_TEXT(x) MM_TEXT2(x)
+// The lowest spreading factor: SF6 of the SX127x works only without packet headers, which MeshCore needs.
+#if defined(MM_RADIO_SX1276)
+#define MM_MIN_SF 7
+#else
+#define MM_MIN_SF 5
+#endif
 #ifndef MM_MAX_POWER
 #define MM_MAX_POWER 22
 #endif
@@ -155,6 +163,10 @@
 // One button (click, hold): the compact boards without the joystick.
 #if defined(MM_COMPACT) && !defined(MM_JOYSTICK)
 #define MM_ONE_BUTTON 1
+#endif
+// The screen may be turned over (config.flip): ESP32 boards with an OLED or the Tracker's TFT.
+#if defined(MM_COMPACT) && !defined(MM_NRF52) && (defined(MM_HELTEC_V4) || defined(MM_PANEL_SSD1306) || defined(MM_PANEL_SH1106) || defined(MM_PANEL_ST7735))
+#define MM_FLIP 1
 #endif
 // Colour TFT at its own resolution under the 128x64 compact layout (HiresCanvas.h, Palette.h).
 #if defined(MM_BOARD_T114)
