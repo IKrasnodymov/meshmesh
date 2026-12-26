@@ -2,7 +2,7 @@
 
 `versions.properties` is the single source of public versions: `firmware` for all boards and
 `android` for the app. They are independent `MAJOR.MINOR.PATCH` values: incompatible behaviour,
-compatible features, then fixes. Current source versions are firmware 0.36.0 and Android 0.25.0. This does not change
+compatible features, then fixes. Current source versions are firmware 0.36.1 and Android 0.25.1. This does not change
 the MeshCore wire protocol version.
 
 Before a release, bump the affected component and run:
@@ -12,6 +12,9 @@ python tools/version.py --generate
 python tools/version.py --check
 python tools/version_check.py
 ```
+
+The logo is drawn once, in `tools/logo.py`: `python tools/logo.py` writes it to the site, the app and the board's page,
+`--check` compares the copies, `--og` redraws the social image. Do not edit the copies by hand.
 
 The generated `include/Version.h` is committed and checked by PlatformIO. Firmware `status`
 reports `version`, Git `revision` (with `-dirty` for local changes) and the image's `build_sha256`.

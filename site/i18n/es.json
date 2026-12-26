@@ -341,7 +341,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>Nuevo:</b> las placas gastan menos batería, los mensajes llegan con más fiabilidad y T096 y Wireless Tracker usan toda la pantalla en color",
- "news.app": "<b>Novedad:</b> la app de Android: responda desde la notificación, la conexión con la placa vuelve sola y gasta menos batería en segundo plano",
+ "news.app": "<b>Novedad:</b> la app de Android: responda desde la notificación, la conexión con la placa vuelve sola y gasta menos batería en segundo plano, y un logotipo nuevo",
  "news.backup": "<b>Nuevo:</b> copia de seguridad — ajustes, canales, contactos y la clave del nodo en un archivo, restaurables en la misma placa u otra",
  "news.netfind": "<b>Nuevo:</b> búsqueda de red por radio — cerca de otra ciudad la placa encuentra sola la red local",
  "news.networks": "<b>Nuevo:</b> red de tu ciudad — los ajustes de radio de una red MeshCore local desde un catálogo, con prueba y vuelta atrás",

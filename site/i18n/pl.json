@@ -341,7 +341,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>Nowość:</b> płytki zużywają mniej baterii, wiadomości docierają pewniej, a T096 i Wireless Tracker używają całego ekranu w kolorze",
- "news.app": "<b>Nowość:</b> aplikacja na Androida — odpowiedź prosto z powiadomienia, połączenie z płytką wraca samo, mniejsze zużycie baterii w tle",
+ "news.app": "<b>Nowość:</b> aplikacja na Androida — odpowiedź prosto z powiadomienia, połączenie z płytką wraca samo, mniejsze zużycie baterii w tle, nowe logo",
  "news.backup": "<b>Nowość:</b> kopia zapasowa — ustawienia, kanały, kontakty i klucz węzła w jednym pliku, do przywrócenia na tej samej lub innej płytce",
  "news.netfind": "<b>Nowość:</b> wyszukiwanie sieci w eterze — w pobliżu innego miasta płytka sama znajduje lokalną sieć",
  "news.networks": "<b>Nowość:</b> sieć twojego miasta — ustawienia radia lokalnej sieci MeshCore z katalogu, z testem i powrotem do poprzednich",

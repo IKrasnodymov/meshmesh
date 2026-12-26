@@ -341,7 +341,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>Nouveau :</b> les cartes consomment moins de batterie, les messages arrivent plus sûrement, T096 et Wireless Tracker utilisent tout l’écran en couleur",
- "news.app": "<b>Nouveau :</b> l’appli Android — répondez depuis la notification, la liaison avec la carte revient d’elle-même et consomme moins en arrière-plan",
+ "news.app": "<b>Nouveau :</b> l’appli Android — répondez depuis la notification, la liaison avec la carte revient d’elle-même et consomme moins en arrière-plan, et un nouveau logo",
  "news.backup": "<b>Nouveau :</b> sauvegarde — réglages, canaux, contacts et clé du nœud dans un seul fichier, restaurables sur la même carte ou une autre",
  "news.netfind": "<b>Nouveau :</b> recherche de réseau sur les ondes — près d’une autre ville la carte trouve seule le réseau local",
  "news.networks": "<b>Nouveau :</b> réseau de votre ville — les réglages radio d'un réseau MeshCore local depuis un catalogue, avec test et retour en arrière",

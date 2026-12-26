@@ -341,7 +341,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>Novità:</b> le schede consumano meno batteria, i messaggi arrivano in modo più affidabile, T096 e Wireless Tracker usano tutto lo schermo a colori",
- "news.app": "<b>Novità:</b> l’app Android — rispondi dalla notifica, il collegamento con la scheda torna da solo e consuma meno batteria in background",
+ "news.app": "<b>Novità:</b> l’app Android — rispondi dalla notifica, il collegamento con la scheda torna da solo e consuma meno batteria in background, e un nuovo logo",
  "news.backup": "<b>Novità:</b> backup — impostazioni, canali, contatti e chiave del nodo in un file, ripristinabili sulla stessa scheda o su un’altra",
  "news.netfind": "<b>Novità:</b> ricerca di rete via radio — vicino a un’altra città la scheda trova da sola la rete locale",
  "news.networks": "<b>Novità:</b> rete della tua città — le impostazioni radio di una rete MeshCore locale da un catalogo, con prova e ritorno indietro",

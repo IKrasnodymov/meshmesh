@@ -26,6 +26,7 @@ jobs:
       - run: |
           python tools/version.py --check
           python tools/version_check.py
+          python tools/logo.py --check
           python tools/i18n.py check
           python tools/networks.py check
           node tools/chess/i18n_check.cjs

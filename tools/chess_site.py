@@ -59,6 +59,7 @@ def build(out):
     for marker in ('<title>MeshMesh</title>', '</script></body>', 'let companion=null;'):
         if page.count(marker) != 1:
             raise SystemExit(f'web/index.html: expected one {marker!r}')
+    page = re.sub(r'<link rel="icon" href="data:[^>]*>', '', page)  # the page's own icon (tools/logo.py)
     page = page.replace('<title>MeshMesh</title>', '<title>MeshMesh Chess</title><link rel="icon" href="icon.svg" type="image/svg+xml">')
     page = page.replace('</script></body>', '</script><script src="i18n.js"></script><script src="companion.js"></script></body>')
     (target/'index.html').write_text(page)

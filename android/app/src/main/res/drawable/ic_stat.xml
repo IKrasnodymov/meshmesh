@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/logo.py -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M12,8.5V22M8.6,3.6a4.8,4.8 0,0 0,0 6.8M15.4,3.6a4.8,4.8 0,0 1,0 6.8M5.6,1.2a9,9 0,0 0,0 11.6M18.4,1.2a9,9 0,0 1,0 11.6"
-        android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" />
-    <path android:pathData="M12,7m-1.9,0a1.9,1.9 0,1 1,3.8 0a1.9,1.9 0,1 1,-3.8 0" android:fillColor="#FFFFFF" />
+    <group android:scaleX="0.46" android:scaleY="0.46" android:translateX="-2.72" android:translateY="-3.18">
+        <path android:fillType="evenOdd" android:fillColor="#FFFFFF"
+            android:pathData="M18 11H46A9 9 0 0 1 55 20V36A9 9 0 0 1 46 45H30L18 55V45A9 9 0 0 1 9 36V20A9 9 0 0 1 18 11ZM17.5 36A2.5 2.5 0 0 0 22.5 36V26.68L30.31 33.84A2.5 2.5 0 0 0 33.69 33.84L41.5 26.68V36A2.5 2.5 0 0 0 46.5 36V21A2.5 2.5 0 0 0 42.31 19.16L32 28.61L21.69 19.16A2.5 2.5 0 0 0 17.5 21Z" />
+    </group>
 </vector>

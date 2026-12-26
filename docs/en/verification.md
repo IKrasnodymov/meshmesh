@@ -1,5 +1,11 @@
 # MeshMesh verification
 
+> **0.36.1 / Android 0.25.1: one logo** (26 December 2026). A chat bubble with the letter M replaces the two earlier marks (nodes on the site, an antenna
+> in the app): the site, the social image, the board page's sign-in and tab, the app and notification icons, the READMEs. There is one drawing,
+> `tools/logo.py`, and Pages checks every copy against it. The boards' own screens have no logo; radio and settings are unchanged. **Checked:** M9, Heltec V4
+> and T114 builds, app tests and build, the page and the site in a browser, the icon and the sign-in screen in an Android 16 emulator. **Not checked:** the
+> page with the new logo served by a board over Wi-Fi.
+
 > **Android 0.25.0: background, notifications, the link coming back** (26 December 2026, `docs/en/android.md`). **Checked** with a separate copy on an NX729J phone and
 > the T114 over Bluetooth: the interval goes from 15 to 120 ms in the background; private messages of the M9 were notified in 6–9 s, three in a row in one
 > notification; a reply from the shade reached the M9 once, "Mark as read" cleared the page's counter, opening the chat removed the notification. The link came

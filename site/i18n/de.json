@@ -341,7 +341,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>Neu:</b> Boards brauchen weniger Akku, Nachrichten kommen zuverlässiger an, T096 und Wireless Tracker nutzen den ganzen Bildschirm in Farbe",
- "news.app": "<b>Neu:</b> die Android-App – direkt aus der Benachrichtigung antworten, die Verbindung zum Board kommt von selbst zurück, weniger Akkuverbrauch im Hintergrund",
+ "news.app": "<b>Neu:</b> die Android-App – direkt aus der Benachrichtigung antworten, die Verbindung zum Board kommt von selbst zurück, weniger Akkuverbrauch im Hintergrund, neues Logo",
  "news.backup": "<b>Neu:</b> Sicherung — Einstellungen, Kanäle, Kontakte und der Knotenschlüssel in einer Datei, wiederherstellbar auf demselben oder einem anderen Board",
  "news.netfind": "<b>Neu:</b> Netzsuche über Funk — in der Nähe einer anderen Stadt findet das Board das lokale Netz selbst",
  "news.networks": "<b>Neu:</b> Netz Ihrer Stadt — die Funkeinstellungen eines lokalen MeshCore-Netzes aus einem Verzeichnis, mit Test und Rückweg",
