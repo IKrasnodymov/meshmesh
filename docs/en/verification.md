@@ -8,6 +8,9 @@
 > renaming by command and over companion, refusal for Public and an empty name, the temporary channel removed. The page in Chromium with
 > `tools/web_demo.py`: renaming, the error, the typed text kept. `tools/mesh_sim`, 12 scenarios. **Not checked:** the MeshCore app itself on a
 > phone and repeats over Bluetooth. All three boards run 0.35.1 (`0ab300d`) with their roles, links and history kept; the full run was not repeated.
+> The GAT562 was updated from 0.26.0 to 0.35.1 over USB (`72a0ce6`): key, history and repeater role kept, the games moved into a folder once; the V4 and the
+> GAT562 as repeaters passed on 8 of 8 unscoped messages of the M9, the GAT562 waited for a free channel 13 times. Neither passes on the M9's messages with its
+> region: that region is not set on them (`docs/en/regions.md`), as intended.
 
 > **0.35.0 / Android 0.24.0: channel repeat, "Send again", search, countries, battery** (26 December 2026). A channel message whose repeat was not
 > heard goes out once more as the same packet; an undelivered one is sent by hand (`resend SESSION ID`, page, screens); search in
