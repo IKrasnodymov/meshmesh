@@ -9,7 +9,7 @@
 #else
 #include <Adafruit_ST7789.h>
 #endif
-#if defined(MM_HIRES)
+#if defined(MM_HIRES) || defined(MM_MIDRES)
 #include "HiresCanvas.h"
 #endif
 #include <U8g2_for_Adafruit_GFX.h>
@@ -25,8 +25,8 @@ class Hardware {
 #else
   Adafruit_ST7789 display;
 #endif
-#if defined(MM_HIRES)
-  HiresCanvas* canvas=nullptr; // 128x64 layout coordinates on the 240x135 TFT
+#if defined(MM_HIRES) || defined(MM_MIDRES)
+  HiresCanvas* canvas=nullptr; // 128x64 layout coordinates on the 240x135 or 160x80 TFT
 #else
   GFXcanvas16* canvas=nullptr;
 #endif

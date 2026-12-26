@@ -1,6 +1,6 @@
 // Heltec Mesh Node T096 (nRF52840 + SX1262 + KCT8103L front end): 0.96" 160x80 ST7735 colour TFT, one user
 // button, UC6580 GPS on Serial1, green LED. The compact interface (UiHeltec.cpp) draws a 128x64 canvas; this
-// file centres it on the TFT, as on the Wireless Tracker (HardwareCompact.cpp). Pins, panel set-up and the
+// file draws it over the whole TFT (HiresCanvas.h), as on the Wireless Tracker (HardwareCompact.cpp). Pins, panel set-up and the
 // front end follow MeshCore's heltec_t096 variant (T096Board, LoRaFEMControl, ST7735Display).
 #if defined(MM_BOARD_T096)
 #pragma GCC optimize("Os") // 1 MB flash (AGENTS.md, "Языки")
@@ -52,8 +52,8 @@ void Hardware::begin() {
   tft.initR(INITR_MINI160x80);tft.setRotation(1);
   uint8_t madctl=ST77XX_MADCTL_MY|ST77XX_MADCTL_MV|ST7735_MADCTL_BGR;tft.sendCommand(ST77XX_MADCTL,&madctl,1); // BGR, as MeshCore
   tft.setSPISpeed(32000000);tft.fillScreen(0);panel=&tft;tftOn=true;
-  canvas=new GFXcanvas16(128,64);if(!canvas||!canvas->getBuffer()){Serial.println("FATAL framebuffer");while(true)delay(1000);}
-  font.begin(*canvas);font.setFont(u8g2_font_6x13_t_cyrillic);font.setFontMode(1);canvas->fillScreen(0);text(0,13,"MeshMesh");flush();
+  canvas=new HiresCanvas();if(!canvas||!canvas->getBuffer()){Serial.println("FATAL framebuffer");while(true)delay(1000);}
+  font.begin(canvas->screen);font.setFont(u8g2_font_6x13_t_cyrillic);font.setFontMode(1);canvas->fillScreen(0);text(0,13,"MeshMesh");flush();
   brightness(config.brightness);
   pinMode(pins::button,INPUT_PULLUP);
   output(pins::led,!pins::ledOn);output(pins::adcEnable,LOW);pinMode(pins::battery,INPUT);
@@ -101,11 +101,12 @@ void Hardware::beep() {}
 void Hardware::ping(uint16_t,uint16_t) {}
 void Hardware::flush() {
   if(!panel)return;
-  // The interface draws with palette indices (Palette.h); the 128x64 canvas sits in the middle of 160x80.
-  static uint16_t row[128];const uint16_t* px=canvas->getBuffer();tft.startWrite();tft.setAddrWindow(16,8,128,64);
-  for(int y=0;y<64;y++,px+=128){for(int x=0;x<128;x++)row[x]=px[x]<ColCount?palette565[px[x]]:px[x];tft.writePixels(row,128);}
+  // The interface draws with palette indices (Palette.h) over the whole 160x80 (HiresCanvas.h).
+  constexpr int W=HiresCanvas::Width,H=HiresCanvas::Height;
+  static uint16_t row[W];const uint8_t* px=canvas->getBuffer();tft.startWrite();tft.setAddrWindow(0,0,W,H);
+  for(int y=0;y<H;y++,px+=W){for(int x=0;x<W;x++)row[x]=palette565[px[x]<ColCount?px[x]:ColInk];tft.writePixels(row,W);}
   tft.endWrite();
 }
-void Hardware::text(int x,int y,const String& value,uint16_t color) {font.setForegroundColor(color);font.setCursor(x,y);font.print(value);}
+void Hardware::text(int x,int y,const String& value,uint16_t color) {font.setForegroundColor(color);font.setCursor(HiresCanvas::X(x),HiresCanvas::Y(y));font.print(value);}
 void Hardware::line(int y,const String& value,uint16_t color) {text(0,y,value,color);}
 #endif

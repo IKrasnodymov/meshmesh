@@ -9,7 +9,7 @@ unsigned retainedLimit(const MeshRadio& radio,const ChatMessage& m){auto* c=radi
 unsigned historyPriority(const MeshRadio& radio,const ChatMessage& m){auto* c=radio.channel(m.destination);return c?c->policy.priority:1;}
 }
 bool MeshRadio::historyProtected(const ChatMessage& m) const {for(const auto& p:pending)if(p.active&&!p.message.game&&p.message.source==m.source&&p.message.session==m.session&&p.message.id==m.id)return true;return false;}
-void MeshRadio::historyErase(unsigned index){if(index>=historyCount)return;memmove(history+index,history+index+1,(historyCount-index-1)*sizeof(ChatMessage));historyCount--;historyGeneration++;compactRequested=true;}
+void MeshRadio::historyErase(unsigned index){if(index>=historyCount)return;memmove(history+index,history+index+1,(historyCount-index-1)*sizeof(ChatMessage));historyCount--;historyGeneration++;historyRevision++;} // the log is replayed by the same rules: no rewrite for a recycled row
 void MeshRadio::trimHistory(){for(unsigned i=0;i<historyCount;){unsigned n=0;for(unsigned j=i;j<historyCount;j++)if(history[j].destination==history[i].destination)n++;if(n>retainedLimit(*this,history[i])&&!historyProtected(history[i]))historyErase(i);else i++;}compactRequested=true;dirty=true;}
 void MeshRadio::addMessage(const ChatMessage& m,bool save) {
   if(save&&!m.outgoing&&!m.game)received++;
@@ -24,7 +24,7 @@ void MeshRadio::addMessage(const ChatMessage& m,bool save) {
       unsigned rank=historyPriority(*this,history[i]);if(victim==64||rank<priority){victim=i;priority=rank;}}
     if(victim==64)return;historyErase(victim);
   }
-  ChatMessage& added=history[historyCount++];added=m;historyGeneration++;
+  ChatMessage& added=history[historyCount++];added=m;historyGeneration++;historyRevision++;
   if(save&&!clockSet()){added.timestamp=0;added.uptime=upSeconds();unstamped++;}
-  if(save)persist(added);dirty=true;
+  added.saved=true;if(save)saveLater(added);dirty=true;
 }

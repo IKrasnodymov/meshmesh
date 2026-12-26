@@ -10,6 +10,7 @@
 void powerWake();             // input arrived: full clock now, no light sleep for a while
 void powerTick(bool usbIdle); // end of each loop pass; usbIdle: no USB output or baud change pending
 uint8_t powerMhz();
+uint8_t powerBleSleep(); // ESP32: how much of the time the Bluetooth radio slept in the last 1000 looks, percent
 uint32_t powerSleeps();uint32_t powerSleptMs();uint32_t powerSlowMs(); // light sleeps, time asleep, time at 80 MHz
 void powerRadioIrq(); // RadioLib ISR only
 uint32_t powerIdleWaits();uint32_t powerIdleMs();uint32_t powerRadioEvents();

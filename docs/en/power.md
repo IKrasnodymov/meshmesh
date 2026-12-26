@@ -10,8 +10,27 @@ interval to leave idle time. Transmission and queued sends retain the fast loop.
 This blocks a FreeRTOS task, rather than forcibly powering down the CPU. Other tasks and BLE/Wi-Fi
 continue running. Actual CPU sleep depends on the core, drivers, USB and peripherals. ESP32 keeps
 its existing 80 MHz and repeater/room light sleep under their original conditions. Clock changes
-remain forbidden with active Wi-Fi/Bluetooth. Native USB attached to a computer blocks ESP32
+remain forbidden with active Wi-Fi/Bluetooth (0.35.0: compact boards start Bluetooth at 80 MHz). Native USB attached to a computer blocks ESP32
 light sleep, but does not block task waits. Light-sleep IRQ handling is unchanged.
+
+## Bluetooth and processor sleep (0.35.0)
+
+- **ESP32-S3 with Bluetooth on.** The Bluetooth radio sleeps between advertisements and connection events (the SDK leaves this
+  sleep off by default; `src/Power.cpp`, `__wrap_esp_bt_controller_init`). The share of time asleep is `ble_sleep` in `status`, percent.
+- **Compact ESP32 boards** (all but the M9 and T-Deck) run at 80 MHz with Bluetooth on, as stock MeshCore does, instead of 240.
+  With Wi-Fi the clock stays at 240 MHz.
+- **Bluetooth advertising:** every 0.15 s for the first minute after switching on or a lost link, then every 0.42 s. An interval of 1 s
+  was tried: a computer found the board once in seven attempts.
+- **Light sleep in the normal mode** on compact ESP32 boards: with Bluetooth, Wi-Fi and GPS off, the screen dark and no computer
+  attached, the processor sleeps and wakes for a LoRa packet, the button or a timer (0.5 s). It stays awake for the first minute after
+  a start and for 30 s after a key press. There is no such sleep with Bluetooth on: that needs a different SDK build.
+- **The history** is written to flash in batches while the radio is idle, at most 15 s later: fewer erases, and a write no longer
+  delays acknowledgements.
+
+What helps most: switch GPS off when it is not needed, and Bluetooth too on a board used without a phone. LoRa reception stays continuous.
+
+Measured on an idle Heltec V4 with Bluetooth on: clock 240 → 80 MHz, `ble_sleep` 99 %, chip temperature 43–44 → 31 °C. Asleep without
+Bluetooth and GPS, the board slept 172 s of 180 and received 8 of 8 direct messages at the first attempt. **Current and battery hours are not measured.**
 
 `status` fields `idle_waits`, `idle_wait_ms` and `idle_radio_events` count task waits, their elapsed
 time and LoRa notifications received while waiting. They do not measure current or CPU sleep.

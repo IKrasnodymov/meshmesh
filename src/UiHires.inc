@@ -491,23 +491,10 @@ void ckHiBoard(const Duel& m){
 #if MM_SEA
 // A field: cells of `cell` px on the card colour, water navy, hits red crosses, sunk ships red, my ships grey;
 // their fleet shown at the end ringed in violet, my shot in flight blinking gold, the last shot at the field framed.
-void seaHiField(const Duel& m,bool own,int x0,int y0,int cell){
- auto& d=g();d.fillRect(x0,y0,cell*10+1,cell*10+1,ColLine);bool blink=(millis()/300)%2;int last=own?m.lastIn:m.lastOut,s=cell-1;
- for(int k=0;k<sea::Cells;k++){int x=x0+1+k%10*cell,y=y0+1+k/10*cell;uint16_t fill=ColCard;bool cross=false,dot=false;
-  if(own){int ship=m.home.fleet.shipAt(k);bool shot=m.home.isShot(k);fill=ship<0?ColDiceNumber:shot&&m.home.sunk(ship)?ColDiceFail:ColDim;cross=ship>=0&&shot;dot=ship<0&&shot;}
-  else{uint8_t mk=m.target.mark[k];if(mk==sea::Miss||m.target.around(k))fill=ColDiceNumber;else if(mk==sea::Sunk)fill=ColDiceFail;dot=mk==sea::Miss;cross=mk==sea::Hit||mk==sea::Sunk;}
-  d.fillRect(x,y,s,s,fill);
-  if(dot)d.fillRect(x+s/2-1,y+s/2-1,2+(cell>6),2+(cell>6),ColInfo);
-  uint16_t ink=fill==ColDiceFail?ColInk:ColBad;
-  if(cross&&cell>6)for(int q=0;q<2;q++){d.drawLine(x+2+q,y+2,x+s-3+q,y+s-3,ink);d.drawLine(x+s-3+q,y+2,x+2+q,y+s-3,ink);}else if(cross)d.fillRect(x+1,y+1,s-2,s-2,ink);
-  if(!own&&!cross&&m.revealed&&m.theirs.shipAt(k)>=0)d.drawRect(x,y,s,s,ColViolet);
-  if(!own&&k==m.aim){d.drawRect(x,y,s,s,ColTarget);if(blink)d.fillCircle(x+s/2,y+s/2,s/4,ColTarget);}
-  if(k==last)d.drawRect(x-1,y-1,cell+1,cell+1,ColWarn);}
-}
 void seaHiBoard(const Duel& m){
  auto& d=g();d.fillScreen(ColBack);seaSettle(m);bool picking=seaPicking(m)&&!duelFleet,blink=(millis()/400)%3;
  constexpr int C=12,X0=2,Y0=(HiresCanvas::Height-10*C-1)/2,X=130,W=108;
- seaHiField(m,duelFleet,X0,Y0,C);
+ seaColourField(d,m,duelFleet,X0,Y0,C);
  if(picking){int col=duelColumn>=0?duelColumn:duelCursor>=100?duelCursor-100:-1;
   if(col>=0)d.drawRect(X0+col*C,Y0,C+1,10*C+1,duelColumn>=0?ColAccent:ColCursor);
   if(duelCursor>=0&&duelCursor<100&&blink)for(int k=0;k<2;k++)d.drawRect(X0+duelCursor%10*C+k,Y0+duelCursor/10*C+k,C+1-2*k,C+1-2*k,ColCursor);}
@@ -522,7 +509,7 @@ void seaHiBoard(const Duel& m){
  else{
   // The other field small, its title by it; the state and counts above, the last shots and the delivery below.
   lines(duelFleet?t("my fleet","мой флот")+": "+duelState(m):duelState(m),X,31,W,13,2,m.myTurn()?ColAccent:m.state==Duel::Invited?ColWarn:ColDim,tiny);
-  seaHiField(m,!duelFleet,X,52,4);text(X+44,62,fit(duelFleet?t("theirs","их"):t("mine","мои"),W-44,tiny),ColDim,tiny);
+  seaColourField(d,m,!duelFleet,X,52,4);text(X+44,62,fit(duelFleet?t("theirs","их"):t("mine","мои"),W-44,tiny),ColDim,tiny);
   text(X+44,77,String(duelFleet?m.target.sunkShips():m.home.shipsLeft())+"/10",duelFleet?ColBad:ColGood,small);
   text(X+44,91,fit(duelFleet?t("sunk","потоплено"):t("afloat","на плаву"),W-44,tiny),ColDim,tiny);
   String note=m.state==Duel::Over&&m.revealed&&!m.fair?t("answers do not match!","ответы не сходятся!"):m.lastIn>=0&&m.state==Duel::Playing?t("they ","они ")+seaCell(m.lastIn)+" "+seaMark(m.lastAnswer==sea::AnswerWin?sea::Sunk:m.lastAnswer):linkText(m.link(),m.autoStopped);

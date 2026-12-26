@@ -31,7 +31,7 @@ Adafruit_SSD1306 oled(128,64,&Wire,pins::oledReset);
 #elif defined(MM_PANEL_SH1106)
 Adafruit_SH1106G oled(128,64,&Wire,pins::oledReset);
 #elif defined(MM_PANEL_ST7735)
-// Wireless Tracker: 0.96" 160x80 ST7735 on its own SPI bus. The 128x64 canvas is centred.
+// Wireless Tracker: 0.96" 160x80 ST7735 on its own SPI bus. The 128x64 layout fills it (HiresCanvas.h).
 SPIClass tftBus(HSPI);
 class TrackerTft:public Adafruit_ST7735 {
  public:
@@ -165,12 +165,22 @@ void Hardware::begin() {
   ledcSetup(6,5000,8);ledcAttachPin(pins::tftLight,6);
 #endif
   brightness(config.brightness);
-  canvas=new GFXcanvas16(128,64);if(!canvas || !canvas->getBuffer()) {Serial.println("FATAL framebuffer");while(true)delay(1000);}
+#if defined(MM_MIDRES)
+  canvas=new HiresCanvas();
+#else
+  canvas=new GFXcanvas16(128,64);
+#endif
+  if(!canvas || !canvas->getBuffer()) {Serial.println("FATAL framebuffer");while(true)delay(1000);}
 #if defined(MM_PANEL_EINK)
   if(eink::begin())panel=canvas;
   Serial.printf("E-ink %s\n",eink::model());
 #endif
-  font.begin(*canvas);font.setFont(u8g2_font_6x13_t_cyrillic);font.setFontMode(1);canvas->fillScreen(0);text(0,13,"MeshMesh");flush();
+#if defined(MM_MIDRES)
+  font.begin(canvas->screen);
+#else
+  font.begin(*canvas);
+#endif
+  font.setFont(u8g2_font_6x13_t_cyrillic);font.setFontMode(1);canvas->fillScreen(0);text(0,13,"MeshMesh");flush();
   pinMode(pins::button,INPUT_PULLUP);
   if(pins::adcEnable>=0){pinMode(pins::adcEnable,INPUT);delay(2);adcActive=!digitalRead(pins::adcEnable);output(pins::adcEnable,!adcActive);} // the enable level differs between Heltec revisions
 #if defined(MM_BOARD_HELTEC_E213)
@@ -249,9 +259,9 @@ void Hardware::flush() {
 #if defined(MM_PANEL_SSD1306) || defined(MM_PANEL_SH1106)
   if(!panel)return;oled.clearDisplay();for(int y=0;y<64;y++)for(int x=0;x<128;x++)if(canvas->getPixel(x,y))oled.drawPixel(x,y,1);oled.display();
 #elif defined(MM_PANEL_ST7735)
-  // The interface draws with 0 and 1 (Palette.h): 1 is white, not RGB565 0x0001.
-  static uint16_t row[128];const uint16_t* px=canvas->getBuffer();tft.startWrite();tft.setAddrWindow(16,8,128,64);
-  for(int y=0;y<64;y++,px+=128){for(int x=0;x<128;x++)row[x]=px[x]<ColCount?palette565[px[x]]:px[x];tft.writePixels(row,128);}
+  constexpr int W=HiresCanvas::Width,H=HiresCanvas::Height; // palette indices (Palette.h)
+  static uint16_t row[W];const uint8_t* px=canvas->getBuffer();tft.startWrite();tft.setAddrWindow(0,0,W,H);
+  for(int y=0;y<H;y++,px+=W){for(int x=0;x<W;x++)row[x]=palette565[px[x]<ColCount?px[x]:ColInk];tft.writePixels(row,W);}
   tft.endWrite();
 #elif defined(MM_PANEL_EINK)
   if(!panel)return;
@@ -268,5 +278,9 @@ void Hardware::flush() {
   last=at;eink::show(einkFrame,at);
 #endif
 }
-void Hardware::text(int x,int y,const String& value,uint16_t color) {font.setForegroundColor(color);font.setCursor(x,y);font.print(value);}
+void Hardware::text(int x,int y,const String& value,uint16_t color) {
+#if defined(MM_MIDRES)
+  x=HiresCanvas::X(x);y=HiresCanvas::Y(y);
+#endif
+  font.setForegroundColor(color);font.setCursor(x,y);font.print(value);}
 void Hardware::line(int y,const String& value,uint16_t color) {text(0,y,value,color);}

@@ -19,6 +19,7 @@ MeshCore nodes.
 
 - **Chats** — direct and public messages, ✓✓ delivery receipts, retries, route shown per message; about 300 common emoji drawn on the screens, in colour on colour screens (0.32.0).
 - **Send again** — a channel message no repeater was heard passing on is repeated once by itself; an undelivered one has a Send again button on the page, in the app and on the screens; search in chats (0.35.0). [docs/en/channels.md](docs/en/channels.md)
+- **Battery** — Bluetooth sleeps between transmissions on ESP32-S3; compact ESP32 boards run at 80 MHz with Bluetooth and sleep between packets with Bluetooth and GPS off (0.35.0; current not measured). [docs/en/power.md](docs/en/power.md)
 - **Channels** — up to 8 MeshCore channels: join by #hashtag, `meshcore://` link or QR code, name and key;
   create a private one, invite contacts by direct message, find channels heard on air. [docs/en/channels.md](docs/en/channels.md)
 - **Regions** — MeshCore flood scope: a default region and one per channel, a search of the regions nearby repeaters serve; repeaters set up with the `region` commands. [docs/en/regions.md](docs/en/regions.md)

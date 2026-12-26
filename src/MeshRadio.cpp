@@ -334,7 +334,17 @@ class MeshCoreBackend:public BaseChatMesh {
   uint8_t digest[32];mesh::Utils::sha256(digest,32,data,size);
   return b.version==1&&b.count<=slots&&!memcmp(digest,data+size,32);
  }
- bool reserveStamp(uint32_t stamp){Preferences p;if(!p.begin("meshmesh-mc",false))return false;bool saved=p.putUInt("last_tx",stamp)==4;p.end();return saved;}
+ // The stamp is stored before it goes on air: after a restart ours must be newer. A write takes the nRF52 almost a second,
+ // so there a minute is reserved ahead and the messages of a conversation do not wait for the flash.
+ uint32_t reservedTo=0;
+#if defined(MM_NRF52)
+ static constexpr uint32_t StampAhead=60;
+#else
+ static constexpr uint32_t StampAhead=0;
+#endif
+ bool reserveStamp(uint32_t stamp){
+  if(stamp<=reservedTo)return true;
+  Preferences p;if(!p.begin("meshmesh-mc",false))return false;bool saved=p.putUInt("last_tx",stamp+StampAhead)==4;p.end();if(saved)reservedTo=stamp+StampAhead;return saved;}
  bool advertise(bool requirePosition=false,bool zeroHop=false){if(!identitySaved||!config.bootCounter)return false;if(requirePosition&&!hardware.gpsFix())return false;coreRtc.setCurrentTime(coreRtc.getCurrentTimeUnique());auto* pkt=config.gps&&hardware.gpsFix()?createSelfAdvert(config.name,hardware.gps.location.lat(),hardware.gps.location.lng()):createSelfAdvert(config.name);if(!pkt)return false;uint32_t stamp=meshmesh::get32(pkt->payload+32);Preferences p;if(!p.begin("meshmesh-mc",false)){releasePacket(pkt);return false;}bool saved=p.putUInt("last_advert",stamp)==4;if(saved){p.putString("adv_name",config.name);p.putUChar("adv_type",ADV_TYPE_CHAT);}p.end();if(!saved){releasePacket(pkt);return false;}if(zeroHop)sendZeroHop(pkt);else floodScoped(pkt,0);return true;}
  // A relayed path came with a path return and is used as is (the retries flood). "Direct" holds only while the
  // node is heard without relays: within 30 minutes and 5 dB over the SF floor (nodes do not announce periodically).
@@ -363,7 +373,7 @@ class MeshCoreBackend:public BaseChatMesh {
  bool resetPath(const uint8_t* key){ContactInfo* c=lookupContactByPubKey(key,32);if(!c)return false;resetPathTo(*c);saveContacts();return true;}
  bool forget(const uint8_t* key){ContactInfo* c=lookupContactByPubKey(key,32);if(!c||!removeContact(*c))return false;saveContacts();return true;}
  void flush(){if(contactsDue)saveContacts();}
- void tick(){if(!protectedAt||millis()-protectedAt>=5000)protectContacts();loop();if(contactsDue&&int32_t(millis()-contactsDue)>=0)saveContacts();}
+ void tick(){if(!protectedAt||millis()-protectedAt>=5000)protectContacts();loop();int32_t late=contactsDue?int32_t(millis()-contactsDue):-1;if(late>=0&&(late>15000||!owner.awaiting()))saveContacts();}
 };
 #if defined(MM_RADIO_SX1276)
 // SX127x routes interrupts to fixed DIO pins: only RX done (DIO0) is used, CRC is checked by readData.
@@ -424,7 +434,7 @@ void MeshRadio::begin(){
  restoreHistory();if(ready&&core&&core->announce)autoHelloDue=millis()+3000+esp_random()%2000;
 }
 bool MeshRadio::busy() const{return transmitting||corePool.getOutboundTotal()>0;}
-void MeshRadio::flush(){if(core)core->flush();meshServer.flush();if(echoDue){echoDue=millis();tickEchoes();}}
+void MeshRadio::flush(){if(core)core->flush();meshServer.flush();saveTick(true);}
 void MeshRadio::sleep(){if(ready)radio.sleep();ready=false;}
 void MeshRadio::cancelPending(){for(auto& p:pending){if(p.active)failed(p);p.again=0;}while(corePool.getOutboundTotal()){auto* packet=corePool.removeOutboundByIdx(0);corePool.free(packet);}}
 namespace {uint32_t recalAt=0;bool recalFailed=false;}
@@ -512,13 +522,13 @@ void MeshRadio::repeatUnheard(uint32_t now){
   p.repeat=true;p.started=false;p.active=true;p.due=now+45000;
  }
 }
-void MeshRadio::status(uint32_t id,ChatMessage::Status value,bool txError){for(auto& p:pending)if(p.message.game&&p.message.id==id){if(p.probe){if(value==ChatMessage::Failed)wardrive::probeFailed(id);return;}if(!dicer.delivery(id,value)&&!tour::net.delivery(id,value)&&!duels.delivery(id,value))chessNet.delivery(id,value);return;}for(unsigned i=0;i<historyCount;i++)if(history[i].protocol==2&&history[i].outgoing&&history[i].source==nodeId&&history[i].session==config.bootCounter&&history[i].id==id){if(history[i].status==ChatMessage::Delivered||history[i].status==value)return;history[i].status=value;if(value!=ChatMessage::Queued)notifications::emit(txError?notifications::TxError:value==ChatMessage::Delivered?notifications::Confirmed:value==ChatMessage::Failed?notifications::Unconfirmed:notifications::Transmitted,history[i]);persist(history[i]);dirty=true;break;}}
+void MeshRadio::status(uint32_t id,ChatMessage::Status value,bool txError){for(auto& p:pending)if(p.message.game&&p.message.id==id){if(p.probe){if(value==ChatMessage::Failed)wardrive::probeFailed(id);return;}if(!dicer.delivery(id,value)&&!tour::net.delivery(id,value)&&!duels.delivery(id,value))chessNet.delivery(id,value);return;}for(unsigned i=0;i<historyCount;i++)if(history[i].protocol==2&&history[i].outgoing&&history[i].source==nodeId&&history[i].session==config.bootCounter&&history[i].id==id){if(history[i].status==ChatMessage::Delivered||history[i].status==value)return;history[i].status=value;if(value!=ChatMessage::Queued)notifications::emit(txError?notifications::TxError:value==ChatMessage::Delivered?notifications::Confirmed:value==ChatMessage::Failed?notifications::Unconfirmed:notifications::Transmitted,history[i]);saveLater(history[i]);dirty=true;break;}}
 // Route of an outgoing message: the current attempt, or the one that got the ACK. Saved with the next status.
 // The path: the route of a direct attempt, the one returned with a flood delivery; copies match the attempt's packet.
 void MeshRadio::track(const Pending& wait,unsigned attempt,bool delivered,uint8_t pathLen,const uint8_t* path){
  if(wait.message.game||attempt>2)return;
  for(unsigned i=0;i<historyCount;i++){auto& m=history[i];if(m.protocol!=2||!m.outgoing||m.source!=nodeId||m.session!=config.bootCounter||m.id!=wait.message.id)continue;
-  m.route=ChatMessage::Route(wait.route[attempt]);m.hops=wait.hops[attempt];m.tries=attempt+1;
+  m.route=ChatMessage::Route(wait.route[attempt]);m.hops=wait.hops[attempt];m.tries=attempt+1;historyRevision++;
   if(!delivered){m.packet=wait.hash;m.pathLen=255;}keepPath(m,pathLen,path);
   // A flood delivery brings the path back with the ACK.
   if(delivered&&m.route==ChatMessage::RouteFlood){const Peer* p=contact(m.destination);m.hops=p&&p->pathLength!=255?p->pathLength&63:255;}
@@ -545,7 +555,7 @@ void MeshRadio::echo(uint32_t packet,uint8_t pathLen,const uint8_t* path){
   if(count&&m.echoes<4){const uint8_t* last=path+(count-1)*size;bool known=false;for(unsigned e=0;e<m.echoes;e++)if(m.echo[e].size==size&&!memcmp(m.echo[e].hash,last,size))known=true;
    if(!known){auto& e=m.echo[m.echoes++];memset(e.hash,0,3);memcpy(e.hash,last,size);e.size=size;e.snr=int8_t(constrain(lroundf(lastSnr*4),-128,127));}}
   // Copies come in bursts: saved together a few seconds after the last one.
-  m.echoSaved=false;echoDue=millis()+5000;dirty=true;return;}
+  saveLater(m,5000);dirty=true;return;}
 }
 static String hexOf(const uint8_t* b,size_t n){static const char d[]="0123456789ABCDEF";String s;s.reserve(n*2);for(size_t i=0;i<n;i++){s+=d[b[i]>>4];s+=d[b[i]&15];}return s;}
 static size_t unhex(const char* s,uint8_t* out,size_t max){size_t n=0;auto v=[](char c)->int{return c>='0'&&c<='9'?c-'0':c>='A'&&c<='F'?c-'A'+10:c>='a'&&c<='f'?c-'a'+10:-1;};
@@ -562,20 +572,29 @@ void MeshRadio::pathRead(JsonObjectConst j,ChatMessage& m){
  m.heard=max(m.heard,uint8_t(j["heard"]|0));
  JsonArrayConst a=j["echoes"];if(!a.isNull()){m.echoes=0;for(JsonObjectConst e:a){if(m.echoes>=4)break;auto& x=m.echo[m.echoes];memset(x.hash,0,3);x.size=unhex(e["hash"]|"",x.hash,3);if(!x.size)continue;x.snr=int8_t(constrain(lroundf((e["snr"]|0.0f)*4),-128,127));m.echoes++;}}
 }
-void MeshRadio::tickEchoes(){if(!echoDue||int32_t(millis()-echoDue)<0)return;echoDue=0;for(unsigned i=0;i<historyCount;i++)if(!history[i].echoSaved){history[i].echoSaved=true;persist(history[i]);}}
+// The history is written in one go once the radio has nothing to do, at most 15 s later. A write to the internal flash
+// of the nRF52 stops the loop for a quarter of a second to two: at once after a transmission it lost the ACK, and
+// before our own ACK it made the sender repeat. A restart and power-off write it first (flush).
+void MeshRadio::saveLater(ChatMessage& m,uint32_t ms){m.saved=false;historyRevision++;saveDue=(millis()+ms)|1;if(!saveSince)saveSince=millis()|1;}
+bool MeshRadio::awaiting() const{if(busy())return true;for(const auto& p:pending)if(p.active)return true;return false;}
+void MeshRadio::saveTick(bool now){
+ if(!saveDue)return;uint32_t t=millis(),held=t-saveSince;
+ if(!now&&held<15000&&(int32_t(t-saveDue)<0||awaiting()))return;
+ saveDue=saveSince=0;saveHistory();
+}
 bool MeshRadio::clockSet(){return time(nullptr)>=1735689600;}
 static uint32_t upSeconds(){return uint32_t(millis()/1000)+1;}
 // The clock was set: the messages of this boot recorded before it get their time, saved as a later row.
 void MeshRadio::stampLate(){
   uint32_t now=time(nullptr),up=upSeconds();
   for(unsigned i=0;i<historyCount;i++){auto& m=history[i];if(!m.uptime||m.timestamp)continue;
-    uint32_t ago=up-m.uptime;if(ago<now&&now-ago>=1735689600){m.timestamp=now-ago;persist(m);}}
+    uint32_t ago=up-m.uptime;if(ago<now&&now-ago>=1735689600){m.timestamp=now-ago;saveLater(m);}}
   unstamped=0;dirty=true;
 }
 // After the last failed attempt a known path is reset: the next message floods and learns a new one.
 void MeshRadio::tick(){
  if(unstamped&&clockSet())stampLate();
- tickEchoes();compactHistoryTick();
+ saveTick();if(!awaiting())compactHistoryTick();
  uint32_t now=millis();
  if(recalFailed){if(now-recalAt>=5000)recalibrate();return;} // retried until the transceiver answers again
  if(ready&&!busy()&&now-lastRxAt>=600000&&now-recalAt>=600000)recalibrate();

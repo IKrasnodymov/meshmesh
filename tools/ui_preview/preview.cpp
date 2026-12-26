@@ -67,6 +67,7 @@ uint32_t MeshRadio::sendProbe(const String&,uint64_t channel){txCount++;return c
 bool MeshRadio::sendPosition(){return hardware.gpsFix();}
 bool MeshRadio::selfTest(){return true;}
 bool MeshRadio::busy() const{return false;}
+void MeshRadio::saveLater(ChatMessage& m,uint32_t){m.saved=false;saveHistory();} // no radio here to wait for
 String MeshRadio::idText(uint64_t id) const{if(id==meshmesh::Broadcast)return "ALL";char b[17];snprintf(b,sizeof b,"%012llX",(unsigned long long)id);return b;}
 String MeshRadio::publicKeyText() const{return "5a1f0c9e77d24b0e8a41c3f2d9b6e0717a3c55e2b1d04f86c9e2a7b3d1f06e44";}
 unsigned MeshRadio::messageLimit(uint64_t d) const{return d==meshmesh::Broadcast?151-4:151;}
@@ -92,7 +93,7 @@ void Maps::draw(int x,int y,int w,int h){
 }
 void Navigation::begin(){}void Navigation::tick(){}void Navigation::start(){calibrating=true;}bool Navigation::finish(){calibrating=false;return true;}String Navigation::info(){return "{}";}
 static void save(const std::string& path){
-#if defined(MM_HIRES)
+#if defined(MM_HIRES) || defined(MM_MIDRES)
  {const uint8_t* px=hardware.canvas->getBuffer();FILE* f=fopen(path.c_str(),"wb");fprintf(f,"P6 %d %d 255\n",HiresCanvas::Width,HiresCanvas::Height);
   for(int i=0;i<HiresCanvas::Width*HiresCanvas::Height;i++){uint16_t p=palette565[px[i]<ColCount?px[i]:ColInk];uint8_t rgb[3]={uint8_t((p>>11&31)*255/31),uint8_t((p>>5&63)*255/63),uint8_t((p&31)*255/31)};fwrite(rgb,1,3,f);}
   fclose(f);}
@@ -125,6 +126,8 @@ static void key(int k){uiKey(k);tick();}
 static void shot(const char* name){tick();std::string n=name;
 #if defined(MM_HIRES)
  if(n.rfind("heltec-",0)==0)n="t114-"+n.substr(7); // the one-button scenario of the Heltec, on the T114 TFT
+#elif defined(MM_MIDRES)
+ if(n.rfind("heltec-",0)==0)n="t096-"+n.substr(7);
 #endif
  save(outDir+"/"+n+".ppm");printf("%s\n",n.c_str());}
 static uint64_t peerId(int i){return (uint64_t(0x1F+i*0x2B)<<56)|0xB2C3D4E5F600ULL|uint64_t(i*0x1111);} // 8-byte IDs as MeshCore keys give
@@ -135,6 +138,8 @@ int main(int argc,char** argv){
  config.lang=argc>2?max(0,langFromCode(argv[2])):LangRu; // a language code, Russian by default
 #if defined(MM_HIRES)
  hardware.canvas=new HiresCanvas();strcpy(config.name,"T114");
+#elif defined(MM_MIDRES)
+ hardware.canvas=new HiresCanvas();strcpy(config.name,"T096");
 #elif defined(MM_HELTEC_V4)
  hardware.canvas=new GFXcanvas16(128,64);strcpy(config.name,"Heltec V4");
 #if defined(MM_JOYSTICK)
@@ -143,7 +148,12 @@ int main(int argc,char** argv){
 #else
  hardware.canvas=new GFXcanvas16(320,240);strcpy(config.name,"M9");
 #endif
- hardware.font.begin(*hardware.canvas);hardware.font.setFont(u8g2_font_6x13_t_cyrillic);hardware.font.setFontMode(1);
+#if defined(MM_MIDRES)
+ hardware.font.begin(hardware.canvas->screen);
+#else
+ hardware.font.begin(*hardware.canvas);
+#endif
+ hardware.font.setFont(u8g2_font_6x13_t_cyrillic);hardware.font.setFontMode(1);
  hardware.keyboardOk=hardware.sdOk=hardware.fsOk=hardware.rtcOk=hardware.rtcValid=hardware.compassOk=hardware.imuOk=hardware.compassSample=hardware.imuSample=true;
  hardware.batteryMv=3980;hardware.gps.location={true,55.7963,49.1088};hardware.gps.satellites.v=9;hardware.gps.hdop.v=1.1;hardware.gps.date.valid=true;hardware.gps.sentences=1200;
  meshRadio.ready=true;meshRadio.nodeId=0x5A1F0C9E77D2A1B3ULL;meshRadio.rxCount=148;meshRadio.txCount=37;meshRadio.relayed=12;meshRadio.rejected=2;meshRadio.lastRssi=-71;meshRadio.lastSnr=9.5;meshRadio.lastRxAt=fakeMillis-20000;

@@ -1077,13 +1077,19 @@ function swipeReply(box){let s=null;const pull=36,max=64;
 function autosize(){const t=$('text');t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px'}
 // Sending, as in messengers: the bubble appears at once with a clock (the phone or browser still holds it) and gets
 // its grey tick when the device has taken the message; the device's own copy replaces it at the first history read
-// that starts after that. Over BLE a full refresh takes seconds, so the page does not wait for it. Sends keep their order.
-let outbox=[],sendChain=Promise.resolve(),refreshAgain=false;
+// that brings it. Over BLE a full refresh takes seconds, so the page does not wait for it. Sends keep their order.
+// A refresh under way when the message was sent may already bring the device's copy, even before the answer to the
+// send: a new own message with this text and address is that copy, and each copy takes one bubble.
+const ownCopies=m=>history.filter(h=>h.outgoing&&h.protocol!==1&&h.text===m.text&&dest(h)===m.destination).map(msgKey);
+function settleOutbox(started){outbox=outbox.filter(m=>{const k=ownCopies(m).find(k=>!m.known.has(k)&&!taken.has(k));if(k){taken.add(k);m.shown=true;return false}return !m.okAt||m.okAt>started})}
+const taken=new Set();
+let outbox=[],sendChain=Promise.resolve(),refreshAgain=false,historyRev='';
 function send(){if(!$('text').value.trim())return;const text=replyPrefix()+$('text').value;if(byteCount()>messageLimit()){notify(L`Лимит байт UTF-8: ${messageLimit()}`,'warn');return}
  const to=recipient,draft=$('text').value,reply=replyTo,m={local:true,outgoing:true,destination:to,text,time:Math.floor(deviceNow()),status:0};
- outbox.push(m);$('text').value='';drafts.delete(to);setReply(null);autosize();render();window.scrollTo(0,document.body.scrollHeight);
+ m.known=new Set(ownCopies(m));outbox.push(m);$('text').value='';drafts.delete(to);setReply(null);autosize();render();window.scrollTo(0,document.body.scrollHeight);
  sendChain=sendChain.then(async()=>{try{await request('/api/send',{to,text});m.status=1;m.okAt=Date.now();refreshSoon()}
-  catch(e){outbox=outbox.filter(x=>x!==m);notify(e.message.startsWith('ERR')?L('Не отправлено: текст, очередь или радио'):e.message,'bad');
+  catch(e){if(m.shown){refreshSoon();return} // the answer was lost, the message was not
+   outbox=outbox.filter(x=>x!==m);notify(e.message.startsWith('ERR')?L('Не отправлено: текст, очередь или радио'):e.message,'bad');
    if(route==='chat'&&recipient===to&&!$('text').value.trim()){$('text').value=draft;setReply(reply);autosize()}else if(!drafts.get(to))drafts.set(to,draft)} // the text is not lost
   finally{if(route==='chat'||route==='chats')render()}})}
 function refreshSoon(){if(refreshing)refreshAgain=true;else refresh()}
@@ -1647,7 +1653,7 @@ function fields(page){const h=heltec();return page==='radio'?[
  ...absent(5)?[]:[{k:'gps',n:extGps()?L('Внешний GPS'):L('Приёмник GPS'),h:L('Питание приёмника'),t:'sw'}],
  {k:'utc_offset',n:L('Смещение UTC'),h:L('Местное время, шаг 15 минут'),t:'sel',o:utcOptions()},
  {k:'battery_volts',n:L('Батарея в строке'),h:L('Заряд батареи узла: на экране платы и в строке этой страницы'),t:'sel',o:[[false,L('Проценты')],[true,L('Вольты')]]}]}
-document.addEventListener('change',async e=>{const k=e.target.dataset.chpolicy;if(!k)return;try{await chanDo({action:'policy',channel:e.target.dataset.channel,[k]:Number(e.target.value)});await loadChans();render()}catch(error){notify(error.message,'bad')}});
+document.addEventListener('change',async e=>{const k=e.target.dataset.chpolicy;if(!k)return;try{await chanDo({action:'policy',channel:e.target.dataset.channel,[k]:Number(e.target.value)});historyRev='';await loadChans();render()}catch(error){notify(error.message,'bad')}});
 let draft={};
 const same=(k,a,b)=>k==='frequency'?Math.abs(a-b)<.0005:a===b;
 function buildEditor(page){draft={...config};const form=$(page+'Form');
@@ -1974,9 +1980,11 @@ async function rptPassword(kind){const v=$(kind==='admin'?'rptPass':'rptGuest').
 async function roomPost(){const t=$('roomText').value.trim();if(!t)return;if(bytes(t)>151){notify(L('Пост: до 151 байта UTF-8'),'bad');return}try{await command('server post '+t);$('roomText').value='';notify(L('Пост сохранён; участники получат его по очереди'),'ok');await loadServer(false)}catch(e){notify(e.message,'bad')}}
 
 async function refresh(){if(refreshing||uploading||!auth||companion)return;refreshing=true;refreshAgain=false;const started=Date.now();try{
- const got=[];for(const path of ['/api/status','/api/messages','/api/nodes','/api/config','/api/navigation','/api/maps'])got.push(await request(path));
+ // The history is long (over Bluetooth seconds): read again only when the board says it changed (0.35.0; older firmware does not say).
+ const got=[await request('/api/status')],rev=got[0]?.history_rev===undefined?'':got[0].public_key+'/'+got[0].boot+'/'+got[0].history_rev;
+ got.push(rev&&rev===historyRev?history:await request('/api/messages'));for(const path of ['/api/nodes','/api/config','/api/navigation','/api/maps'])got.push(await request(path));
  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!obj(got[0])||!Array.isArray(got[1])||!Array.isArray(got[2])||!obj(got[3]))throw Error(L('неожиданный ответ, повторю')); // a mixed-up answer must not replace the data
- [status,history,peers,config,navInfo,mapInfo]=got;outbox=outbox.filter(m=>!m.okAt||m.okAt>started);fetchedAt=Date.now();clockBase={unix:status.unix_time,at:Date.now()};
+ [status,history,peers,config,navInfo,mapInfo]=got;historyRev=rev;settleOutbox(started);fetchedAt=Date.now();clockBase={unix:status.unix_time,at:Date.now()};
  // In the app the phone's clock sets an unset device clock once, so new messages get their reception time.
  if(window.MeshNative&&(!clockSynced||Date.now()-clockSynced>1800000)){clockSynced=Date.now();const now=Math.floor(Date.now()/1000);try{await command('clock '+JSON.stringify({unix:now,source:'phone'}));clockBase={unix:now,at:Date.now()};status.unix_time=now}catch{}}
  await refreshChess(false,false);
@@ -1992,7 +2000,9 @@ async function refresh(){if(refreshing||uploading||!auth||companion)return;refre
  if(mapState.follow&&status.gps_fix)mapState={...mapState,lat:status.latitude,lon:status.longitude,center:true};
  if(!mapState.center)mapHome();
  for(const v of document.querySelectorAll('.version'))v.textContent=String(status.firmware||'').replace(/^MeshMesh\s*/,'');
- render();if(joinLink&&!joinLink.offered){joinLink.offered=true;go('join')}}catch(e){if(/Authentication/.test(e.message)){auth='';clearInterval(timer);$('app').hidden=true;$('login').hidden=false;hud();notify(L('Нужен пароль Wi-Fi'),'warn')}else notify(L`Нет связи с устройством: ${e.message}`,'bad')}finally{refreshing=false;if(refreshAgain)setTimeout(refresh,0)}}
+ render();if(joinLink&&!joinLink.offered){joinLink.offered=true;go('join')}}catch(e){if(/Authentication/.test(e.message)){auth='';clearInterval(timer);$('app').hidden=true;$('login').hidden=false;hud();notify(L('Нужен пароль Wi-Fi'),'warn')}else notify(L`Нет связи с устройством: ${e.message}`,'bad')}finally{refreshing=false;if(refreshAgain)setTimeout(refresh,0);else if(historyRev&&route==='chat'&&awaitingAck())setTimeout(refresh,1000)}}
+// A direct message sent within the last minute and not yet confirmed: its mark is worth looking for each second.
+function awaitingAck(){const now=deviceNow();return history.some(m=>m.outgoing&&m.status<3&&m.time>now-60&&!isChan(m.destination))}
 
 // Map package upload and preparation (formats shared with tools/maps.py and src/Maps.cpp).
 function download(data,name,type='application/octet-stream'){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}

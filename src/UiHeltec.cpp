@@ -69,23 +69,46 @@ const uint8_t* const small=u8g2_font_5x8_t_cyrillic;const uint8_t* const body=u8
 unsigned chars(const String& value){unsigned n=0;for(unsigned i=0;i<value.length();)n+=glyphCells(utf8Next(value,i));return n;}
 String clipped(const String& value,unsigned count){unsigned i=0,n=0,cut=0;while(i<value.length()){unsigned at=i,w=glyphCells(utf8Next(value,i));if(n+w>count){i=at;break;}if(n+w+2<=count)cut=i;n+=w;}return i<value.length()&&count>2?value.substring(0,cut)+"..":value.substring(0,i);}
 void notice(const String& value){action=value;actionAt=millis();dirty=true;}
+// Colours of the marks: the palette on the colour TFTs, lit pixels on the monochrome panels.
+#if defined(MM_MIDRES)
+constexpr uint16_t InkTitle=ColAccent,InkLine=ColLine,InkGood=ColGood,InkWarn=ColWarn,InkBad=ColBad,InkInfo=ColInfo,InkDim=ColDim,InkFaint=ColFaint;
+#else
+constexpr uint16_t InkTitle=1,InkLine=1,InkGood=1,InkWarn=1,InkBad=1,InkInfo=1,InkDim=1,InkFaint=1;
+#endif
 // SetFont resets transparency; the monochrome canvas treats any non-zero colour as lit.
 void useFont(const uint8_t* f){if(f!=activeFont){hardware.font.setFont(f);hardware.font.setFontMode(1);activeFont=f;}}
-// Emoji (Emoji.h), two columns (and the 1 px gap) wide: 12 px (8 px in the small fonts) from 1 px under the baseline. The colour
-// TFTs (Tracker, T096) draw the picture's colours, monochrome panels its lit group in `color`. An emoji
+// Emoji (Emoji.h), two columns (and the 1 px gap) wide: 12 px (8 px in the small fonts) from 1 px under the baseline: its lit group
+// in `color` (the colour TFTs draw the picture's colours: midGlyph, hiGlyph). An emoji
 // without a picture here gets a frame. -1: not an emoji.
 int emojiGlyph(int x,int y,uint32_t cp,const uint8_t* f,uint16_t color,bool paint){
  if(emoji::modifier(cp))return 0;
  int e=emoji::find(cp);if(e<0)return -1;
  int s=f==small||f==u8g2_font_4x6_t_cyrillic?8:emoji::Size;uint8_t px[emoji::Size*emoji::Size];
  if(!paint||!emoji::decode(e,px))return s+1;
-#if defined(MM_PANEL_ST7735)
- (void)color;emoji::draw(px,x,y-s+1+s/12,s,[](int a,int b,uint8_t v){hardware.canvas->drawPixel(a,b,ColEmoji0+v-1);});
-#else
- emoji::mono(px);emoji::draw(px,x,y-s+1+s/12,s,[color](int a,int b,uint8_t){hardware.canvas->drawPixel(a,b,color);});
-#endif
+emoji::mono(px);emoji::draw(px,x,y-s+1+s/12,s,[color](int a,int b,uint8_t){hardware.canvas->drawPixel(a,b,color);});
  return s+1;
 }
+#if defined(MM_MIDRES)
+// Tracker, T096: the layout is drawn x 1.25 (HiresCanvas.h), so a font one size larger keeps to the same columns.
+// x, y and the result are screen pixels here; `width` and `say` convert. Bold stays 6x13: there is no larger bold one.
+int midGlyph(int x,int y,uint32_t cp,const uint8_t* f,uint16_t color,bool paint){
+ GFXcanvas8& s=hardware.canvas->screen;if(char l=emoji::flagLetter(cp))cp=uint8_t(l);
+ bool tiny=f==small||f==u8g2_font_4x6_t_cyrillic;
+ if(cp>=0x203c){if(emoji::modifier(cp))return 0;
+  int e=emoji::find(cp),n=tiny?10:emoji::Size+2;uint8_t px[emoji::Size*emoji::Size];
+  if(e>=0){if(paint&&emoji::decode(e,px))emoji::draw(px,x,y-n+2,n,[&s](int a,int b,uint8_t v){s.drawPixel(a,b,ColEmoji0+v-1);});return n+1;}}
+ const uint8_t* big=f==small?u8g2_font_6x12_t_cyrillic:f==u8g2_font_4x6_t_cyrillic?small:f==body?u8g2_font_7x13_t_cyrillic:f;
+ const uint8_t* use=cp<=0xffff&&fontHasGlyph(big,cp)?big:nullptr;
+ // What the larger font lacks (CJK, Arabic, extended Latin) keeps the layout font's own fallbacks and size.
+ if(!use&&cp<=0xffff){if(fontHasGlyph(f,cp))use=f;else for(const uint8_t* const* k=fallbackFonts(f);*k;k++)if(fontHasGlyph(*k,cp)){use=*k;break;}}
+ if(!use){if(!emoji::pictograph(cp))return 0;int n=tiny?9:12;if(paint)s.drawRect(x+1,y-n+1,n,n,color);return n+2;}
+ useFont(use);if(!paint)return u8g2_GetGlyphWidth(&hardware.font.u8g2,cp);
+ hardware.font.setForegroundColor(color);return hardware.font.drawGlyph(x,y,cp);
+}
+int width(const String& value,const uint8_t* f){String s=visualText(value);int w=0;for(unsigned i=0;i<s.length();)w+=midGlyph(0,0,utf8Next(s,i),f,0,false);return (w*4+4)/5;}
+void say(int x,int y,const String& value,const uint8_t* f=body,uint16_t color=1){String s=visualText(value);int at=HiresCanvas::X(x),base=HiresCanvas::Y(y);
+ for(unsigned i=0;i<s.length();)at+=midGlyph(at,base,utf8Next(s,i),f,color,true);}
+#else
 // Glyph by glyph: what the font lacks comes from its fallback fonts (I18n.h); Arabic in visual order.
 int glyph(int x,int y,uint32_t cp,const uint8_t* f,uint16_t color,bool paint){
  if(char l=emoji::flagLetter(cp))cp=uint8_t(l);
@@ -97,6 +120,7 @@ int glyph(int x,int y,uint32_t cp,const uint8_t* f,uint16_t color,bool paint){
 }
 int width(const String& value,const uint8_t* f){String s=visualText(value);int w=0;for(unsigned i=0;i<s.length();)w+=glyph(0,0,utf8Next(s,i),f,0,false);return w;}
 void say(int x,int y,const String& value,const uint8_t* f=body,uint16_t color=1){String s=visualText(value);for(unsigned i=0;i<s.length();)x+=glyph(x,y,utf8Next(s,i),f,color,true);}
+#endif
 void sayRight(int x,int y,const String& value,const uint8_t* f=small,uint16_t color=1){say(x-width(value,f),y,value,f,color);}
 #if defined(MM_HIRES)
 // TFT: each layout font has a larger one of the same column width at 240x135 (HiresCanvas.h), drawn
@@ -697,16 +721,17 @@ void run(Act a){
 // HUD: title on the left; unread, GPS, links, signal and battery on the right.
 void header(const String& title){
  auto& c=*hardware.canvas;int x=127;unsigned mv=hardware.batteryMv;
+ unsigned charge=batteryPercent(mv);const uint16_t ink=!mv||mv>4250||charge>=35?InkGood:charge>=15?InkWarn:InkBad;(void)ink;
  // Measured battery: volts or the charge estimate as text; the icon stays for no battery and for USB power.
- if(mv&&(config.batteryVolts||mv<=4250)){String v=config.batteryVolts?String(mv/1000.f,2)+"V":String(batteryPercent(mv))+"%";sayRight(x+1,7,v);x-=width(v,small)+3;}
- else{unsigned pct=batteryPercent(mv);c.drawRect(x-12,1,12,7,1);c.drawFastVLine(x,3,3,1);if(mv>4250){c.drawLine(x-8,2,x-6,4,1);c.drawLine(x-6,4,x-4,4,1);c.drawLine(x-4,4,x-2,6,1);}else if(mv)c.fillRect(x-10,3,max(1u,8*pct/100),3,1);x-=16;}
+ if(mv&&(config.batteryVolts||mv<=4250)){String v=config.batteryVolts?String(mv/1000.f,2)+"V":String(batteryPercent(mv))+"%";sayRight(x+1,7,v,small,ink);x-=width(v,small)+3;}
+ else{unsigned pct=batteryPercent(mv);c.drawRect(x-12,1,12,7,ink);c.drawFastVLine(x,3,3,ink);if(mv>4250){c.drawLine(x-8,2,x-6,4,ink);c.drawLine(x-6,4,x-4,4,ink);c.drawLine(x-4,4,x-2,6,ink);}else if(mv)c.fillRect(x-10,3,max(1u,8*pct/100),3,ink);x-=16;}
  bool fresh=meshRadio.lastRxAt&&millis()-meshRadio.lastRxAt<600000;unsigned level=!meshRadio.ready||!fresh?0:meshRadio.lastSnr>=5?4:meshRadio.lastSnr>=0?3:meshRadio.lastSnr>=-5?2:1;
- for(unsigned k=0;k<4;k++){int h=2+k*2;if(k<level)c.fillRect(x-14+k*4,8-h,3,h,1);else c.drawPixel(x-13+k*4,7,1);}if(!meshRadio.ready)c.drawLine(x-15,0,x-1,8,1);x-=18;
- if(config.gps){c.drawCircle(x-3,3,2,1);if(hardware.gpsFix())c.fillCircle(x-3,3,2,1);c.drawLine(x-5,4,x-3,8,1);c.drawLine(x-1,4,x-3,8,1);x-=8;}
- if(portalActive()){for(int r:{2,4,6})for(int a=-45;a<=45;a+=15)c.drawPixel(x-4+roundf(r*sinf(a*M_PI/180)),8-roundf(r*cosf(a*M_PI/180)),1);x-=10;}
- if(bleActive()){c.drawLine(x-3,0,x-3,8,1);c.drawLine(x-3,0,x-1,2,1);c.drawLine(x-1,2,x-5,6,1);c.drawLine(x-3,8,x-1,6,1);c.drawLine(x-1,6,x-5,2,1);x-=8;}
- if(unreadCount){String n=String(unreadCount);sayRight(x,7,n);x-=width(n,small)+1;c.drawRect(x-9,1,9,7,1);c.drawLine(x-9,1,x-5,5,1);c.drawLine(x-1,1,x-5,5,1);x-=12;}
- say(0,7,clipped(title,max(3,(x-2)/5)),small);c.drawFastHLine(0,10,128,1);
+ for(unsigned k=0;k<4;k++){int h=2+k*2;if(k<level)c.fillRect(x-14+k*4,8-h,3,h,level>2?InkGood:InkWarn);else c.drawPixel(x-13+k*4,7,InkFaint);}if(!meshRadio.ready)c.drawLine(x-15,0,x-1,8,InkBad);x-=18;
+ if(config.gps){uint16_t k=hardware.gpsFix()?InkGood:InkWarn;c.drawCircle(x-3,3,2,k);if(hardware.gpsFix())c.fillCircle(x-3,3,2,k);c.drawLine(x-5,4,x-3,8,k);c.drawLine(x-1,4,x-3,8,k);x-=8;}
+ if(portalActive()){for(int r:{2,4,6})for(int a=-45;a<=45;a+=15)c.drawPixel(x-4+roundf(r*sinf(a*M_PI/180)),8-roundf(r*cosf(a*M_PI/180)),InkInfo);x-=10;}
+ if(bleActive()){const uint16_t k=InkInfo;c.drawLine(x-3,0,x-3,8,k);c.drawLine(x-3,0,x-1,2,k);c.drawLine(x-1,2,x-5,6,k);c.drawLine(x-3,8,x-1,6,k);c.drawLine(x-1,6,x-5,2,k);x-=8;}
+ if(unreadCount){String n=String(unreadCount);const uint16_t k=InkWarn;sayRight(x,7,n,small,k);x-=width(n,small)+1;c.drawRect(x-9,1,9,7,k);c.drawLine(x-9,1,x-5,5,k);c.drawLine(x-1,1,x-5,5,k);x-=12;}
+ say(0,7,clipped(title,max(3,(x-2)/5)),small,InkTitle);c.drawFastHLine(0,10,128,InkLine);
 }
 // The longest start of value that fits px with "..", measured in the font (fallback glyphs are wider than a column).
 String fitted(const String& value,int px,const uint8_t* f){
@@ -719,8 +744,8 @@ void footer(const String& hint){
 #if MM_DICE
  if(diceTapOn())n=0; // counting: the button does not change the screen, the hint takes the row
 #endif
- for(unsigned i=0;i<n;i++){if(cycle[i]==h)c.fillRect(x,58,2,4,1);else c.drawPixel(x,61,1);x+=3;}
- if(hint.length())sayRight(128,63,fitted(clipped(hint,20),128-x,small));
+ for(unsigned i=0;i<n;i++){if(cycle[i]==h)c.fillRect(x,58,2,4,1);else c.drawPixel(x,61,InkFaint);x+=3;}
+ if(hint.length())sayRight(128,63,fitted(clipped(hint,20),128-x,small),small,InkDim);
 }
 #if defined(MM_JOYSTICK)
 String hint(){Act acts[MenuMax];unsigned n=actions(acts);if(!n)return "<  >";return n==1?t("OK: ","OK: ")+actName(acts[0]):t("OK: menu  < >","OK: меню  < >");}
@@ -899,10 +924,10 @@ void draw(){
   unsigned mv=hardware.batteryMv;say(0,52,(mv>4250?t("USB power","Питание USB"):String(mv/1000.f,2)+"V")+(config.relay?t("  relay on","  ретрансляция"):""),small);break;}
  case Messages:{const ChatMessage* m=shownMessage();title=t("Messages","Сообщения")+(m?" "+String(meshRadio.historyCount-messageOffset)+"/"+String(meshRadio.historyCount):"");
   if(m){String who=m->outgoing?t("You","Вы"):String(m->name);if(channels::isChannel(m->destination))who+=channelTag(m->destination);const char* states[]={"",tr("queued","очередь"),tr("sent","отправл."),tr("delivered","доставл."),tr("no ACK","нет ACK")};
-   String route=meshRadio.routeText(*m,true),st=m->outgoing?String(states[m->status])+(route.length()?" "+route:String()):(route.length()?route+" ":String())+clockText(m->timestamp);say(0,23,clipped(who,20-chars(st)),bold);sayRight(128,22,st);textLines(messageText(*m),36,2);}
+   String route=meshRadio.routeText(*m,true),st=m->outgoing?String(states[m->status])+(route.length()?" "+route:String()):(route.length()?route+" ":String())+clockText(m->timestamp);say(0,23,clipped(who,20-chars(st)),bold,m->outgoing?InkTitle:InkInfo);sayRight(128,22,st,small,m->status==ChatMessage::Failed?InkBad:InkDim);textLines(messageText(*m),36,2);}
   else{say(0,30,t("No messages yet","Сообщений ещё нет"));say(0,44,t("They appear here","Здесь появятся входящие"),small);}break;}
  case Nodes:{unsigned order[MAX_CONTACTS];unsigned n=sortedNodes(order);Peer* p=shownNode();title=t("Nodes","Узлы")+(n?" "+String(nodeIndex%n+1)+"/"+String(n):"");
-  if(p){say(0,23,clipped(p->name,21),bold);say(0,33,typeText(p->type)+", "+pathText(*p),small);
+  if(p){say(0,23,clipped(p->name,21),bold,InkInfo);say(0,33,typeText(p->type)+", "+pathText(*p),small);
    String login=remoteLogin(*p),result=remoteResult(*p);
    if(login.length()||result.length()){say(0,42,login.length()?login:String(int(p->rssi))+" dBm SNR "+String(p->snr,1),small);say(0,51,result,small);break;}
    say(0,42,p->heard?String(int(p->rssi))+" dBm SNR "+String(p->snr,1)+", "+ago(millis()-p->seen):t("saved, not heard","сохранён, не слышен"),small);

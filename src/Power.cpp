@@ -192,6 +192,7 @@ uint32_t powerSlowMs(){return 0;}
 #include "BoardPins.h"
 #include "MeshRadio.h"
 #include "MeshServer.h"
+#include "NetFind.h"
 #include "Radar.h"
 #include "Internet.h"
 #include "People.h"
@@ -207,7 +208,7 @@ constexpr uint32_t AwakeAfterInput=30000; // no light sleep this long after a ke
 constexpr uint32_t FirstSleep=60000;      // after boot: time for the role choice, the advert and USB checks
 constexpr uint32_t SleepMs=500;           // timer wake: keys, room pushes and adverts run at least this often
 uint32_t sleeps=0,slowAt=0;uint64_t sleptUs=0,slowMs=0;
-void clock(uint32_t mhz){
+void setClock(uint32_t mhz){
   if(getCpuFrequencyMhz()==mhz)return;
   if(mhz==Slow)slowAt=millis();else slowMs+=millis()-slowAt;
   setCpuFrequencyMhz(mhz);
@@ -220,6 +221,7 @@ void clock(uint32_t mhz){
 // stays up until reboot, see Portal.cpp): without this rule a CSI check followed by a map upload over
 // the access point ended in a panic on the M9 three times out of three; with it the same run passes.
 bool radiosUp(){return WiFi.getMode()!=WIFI_OFF||esp_bt_controller_get_status()!=ESP_BT_CONTROLLER_STATUS_IDLE;}
+void clock(uint32_t mhz){if(!radiosUp())setClock(mhz);}
 bool inUse(){
   return !uiScreenOff()||radiosUp()||portalActive()||radar.active||radar.csi!=Radar::CsiOff||wifiProbeActive()||bleProbeActive()
 #if !defined(MM_COMPACT)
@@ -228,7 +230,14 @@ bool inUse(){
     ||millis()-inputAt<10000;
 }
 bool maySleep(bool usbIdle){
-  if(config.role==RoleNormal||!meshServer.running()||bleActive()||!usbIdle||meshRadio.busy())return false;
+  if(bleActive()||!usbIdle||meshRadio.busy())return false;
+  if(config.role==RoleNormal){
+#if defined(MM_COMPACT)
+    if(!meshRadio.ready||config.gps||netfind::running())return false; // chats without Bluetooth and GPS: the packet, the button or the timer wakes the board
+#else
+    return false; // the M9 and T-Deck keyboards are polled
+#endif
+  }else if(!meshServer.running())return false;
   if(millis()<FirstSleep||millis()-inputAt<AwakeAfterInput)return false;
 #if defined(MM_NATIVE_USB)
   if(HWCDC::isPlugged())return false; // light sleep would drop the USB Serial/JTAG link of a computer
@@ -270,8 +279,29 @@ void lightSleep(){
 }
 }
 
+// The Bluetooth controller starts once per boot (NimBLE, from Portal.cpp or the radar). The SDK leaves its modem
+// sleep off, and the 2.4 GHz radio then stays powered between the advertisements and connection events: most of the
+// current of an ESP32-S3 with Bluetooth on. The sleep code is in the library and takes its clock from the main crystal.
+// The compact boards also run at 80 MHz while the controller is up, as stock MeshCore does: the clock is set here,
+// before the start, and stays (see radiosUp()).
+extern "C" esp_err_t __real_esp_bt_controller_init(esp_bt_controller_config_t* cfg);
+extern "C" esp_err_t __wrap_esp_bt_controller_init(esp_bt_controller_config_t* cfg){
+#if defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(MM_NO_BT_SLEEP)
+  cfg->sleep_mode=ESP_BT_SLEEP_MODE_1;cfg->sleep_clock=ESP_BT_SLEEP_CLOCK_MAIN_XTAL;
+#endif
+#if defined(MM_COMPACT) && !defined(MM_NO_BT_SLEEP)
+  if(WiFi.getMode()==WIFI_OFF)setClock(Slow);
+#endif
+  return __real_esp_bt_controller_init(cfg);
+}
 void powerWake(){inputAt=millis();clock(Fast);}
+// Looks at the controller once per loop pass: a share of the time, not a measured current.
+uint16_t bleLooks=0,bleAsleep=0;uint8_t bleShare=0;
+uint8_t powerBleSleep(){return bleShare;}
 void powerTick(bool usbIdle){
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+  if(esp_bt_controller_get_status()==ESP_BT_CONTROLLER_STATUS_ENABLED){bleAsleep+=esp_bt_controller_is_sleeping();if(++bleLooks>=1000){bleShare=bleAsleep/10;bleLooks=bleAsleep=0;}}else bleShare=0;
+#endif
   bool busy=inUse();clock(busy?Fast:Slow);
   if(!busy&&maySleep(usbIdle)){delay(2);lightSleep();}
   else waitForRadio(usbIdle);

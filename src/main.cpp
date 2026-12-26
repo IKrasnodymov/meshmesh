@@ -66,27 +66,27 @@ void usbLine(String value) {
   if(!usbText){usbSize=0;Serial.println("ERR USB output allocation");return;}
   usbSize=usbText->length()+1; // newline is sent separately, without growing the buffer
 }
-#if defined(MM_HIRES)
+#if defined(MM_HIRES) || defined(MM_MIDRES)
 // Screenshot of the TFT: usbBytes holds the header and the palette indices (32 KB; RGB565 would
 // take 64 KB, more than one free block), usbTick() sends them as RGB565.
 size_t usbHead=0;
 #endif
 void usbScreenshot() {
-#if defined(MM_HIRES)
+#if defined(MM_HIRES) || defined(MM_MIDRES)
   // The TFT canvas holds palette indices: the screenshot is the screen in RGB565.
   unsigned width=HiresCanvas::Width,height=HiresCanvas::Height,size=width*height*2;
 #else
   unsigned width=hardware.canvas->width(),height=hardware.canvas->height(),size=width*height*2;
 #endif
   char header[64];unsigned length=snprintf(header,sizeof(header),"RGB565 %u %u %u\n",width,height,size);
-#if defined(MM_HIRES)
+#if defined(MM_HIRES) || defined(MM_MIDRES)
   usbSize=length+size+1;usbOffset=0;usbBytes=(uint8_t*)malloc(length+width*height); // a copy of the palette indices
 #else
   usbSize=length+size+1;usbOffset=0;usbBytes=(uint8_t*)malloc(usbSize);
 #endif
   if(!usbBytes) {usbSize=0;Serial.println("ERR screenshot allocation");return;}
   memcpy(usbBytes,header,length);
-#if defined(MM_HIRES)
+#if defined(MM_HIRES) || defined(MM_MIDRES)
   memcpy(usbBytes+length,hardware.canvas->getBuffer(),width*height);usbHead=length; // usbTick() converts and ends the line
 #else
   memcpy(usbBytes+length,hardware.canvas->getBuffer(),size);usbBytes[usbSize-1]='\n';
@@ -113,7 +113,7 @@ void usbTick() {
     else usbOffset+=Serial.write(uint8_t('\n'));
     if(usbOffset==usbSize){usbText.reset();usbSize=usbOffset=0;}return;
   }
-#if defined(MM_HIRES)
+#if defined(MM_HIRES) || defined(MM_MIDRES)
   if(usbHead) {
     uint8_t chunk[256];
     for(size_t n=0;n<count;n++){size_t at=usbOffset+n;

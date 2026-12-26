@@ -51,9 +51,11 @@ class BleLink private constructor(private val context: Context, private val devi
             if (newState == BluetoothProfile.STATE_CONNECTED) connected.complete(Unit)
             else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 val reason = if (status == 19) I18n.t("Bluetooth: устройство разорвало связь (BLE выключен?)") else I18n.t("Bluetooth: связь потеряна")
-                connected.completeExceptionally(IOException(I18n.t("Bluetooth: не удалось подключиться (код {0})", status)))
-                op?.complete(-1)
-                if (open) { open = false; runCatching { g.close() }; onClosed(reason) }
+                val was = open
+                open = false; runCatching { g.close() }
+                connected.completeExceptionally(NotConnected(status))
+                discovered.complete(-1); mtuDone.complete(mtu); op?.complete(-1)
+                if (was) onClosed(reason)
             }
         }
         override fun onMtuChanged(g: BluetoothGatt, value: Int, status: Int) { if (status == BluetoothGatt.GATT_SUCCESS) mtu = value; mtuDone.complete(value) }
@@ -73,12 +75,13 @@ class BleLink private constructor(private val context: Context, private val devi
         }
     }
 
-    private suspend fun start(onStage: (String) -> Unit) {
-        onStage(I18n.t("Подключение по Bluetooth…"))
-        val g = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+    private suspend fun start(wait: Boolean, onStage: (String) -> Unit) {
+        if (!wait) onStage(I18n.t("Подключение по Bluetooth…"))
+        // wait: Android itself connects when the board is heard again, at little cost to the battery.
+        val g = device.connectGatt(context, wait, callback, BluetoothDevice.TRANSPORT_LE)
             ?: throw IOException(I18n.t("Bluetooth недоступен"))
         gatt = g
-        withTimeout(20_000) { connected.await() }
+        withTimeout(if (wait) WAIT_MS else 20_000L) { connected.await() }
         g.requestMtu(517)
         withTimeoutOrNull(5_000) { mtuDone.await() }
         g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
@@ -110,8 +113,11 @@ class BleLink private constructor(private val context: Context, private val devi
 
     private suspend fun discover(g: BluetoothGatt) {
         discovered = CompletableDeferred()
+        if (!open) throw NotConnected(-1)
         if (!g.discoverServices()) throw IOException(I18n.t("Bluetooth: поиск сервисов не начался"))
-        if (withTimeout(15_000) { discovered.await() } != BluetoothGatt.GATT_SUCCESS) throw IOException(I18n.t("Bluetooth: сервисы не найдены"))
+        val status = withTimeout(15_000) { discovered.await() }
+        if (!open) throw NotConnected(status)
+        if (status != BluetoothGatt.GATT_SUCCESS) throw IOException(I18n.t("Bluetooth: сервисы не найдены"))
     }
 
     private suspend fun pair(onStage: (String) -> Unit) {
@@ -187,7 +193,12 @@ class BleLink private constructor(private val context: Context, private val devi
         gatt?.let { runCatching { it.disconnect() }; runCatching { it.close() } }
     }
 
+    /** The link ended before the board's services were known: worth another try. */
+    private class NotConnected(status: Int) : IOException(I18n.t("Bluetooth: не удалось подключиться (код {0})", status))
+
     companion object {
+        private const val ATTEMPTS = 5
+        private const val WAIT_MS = 900_000L
         val SERVICE: UUID = UUID.fromString("7a9e0001-98bd-4d56-89a8-c4eab4179010")
         // The mark in the advert of firmware 0.9.0+: manufacturer data of company 0xFFFF (no company), "MM".
         const val MARK_COMPANY = 0xFFFF
@@ -196,15 +207,21 @@ class BleLink private constructor(private val context: Context, private val devi
         val TX: UUID = UUID.fromString("7a9e0003-98bd-4d56-89a8-c4eab4179010")
         val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
-        suspend fun open(context: Context, device: BluetoothDevice, onStage: (String) -> Unit): BleLink {
-            val link = BleLink(context.applicationContext, device)
-            try {
-                link.start(onStage)
-            } catch (e: Throwable) {
-                link.close()
-                throw e
+        suspend fun open(context: Context, device: BluetoothDevice, wait: Boolean = false, onStage: (String) -> Unit): BleLink {
+            // Among many Bluetooth and Wi-Fi devices the first packet of a connection is often lost: the phone reports
+            // code 133 or 62 (0x3E) within a second, with any board, and the next try usually succeeds.
+            var attempt = 1
+            while (true) {
+                val link = BleLink(context.applicationContext, device)
+                try {
+                    link.start(wait, onStage)
+                    return link
+                } catch (e: Throwable) {
+                    link.close()
+                    if (e !is NotConnected || attempt++ >= ATTEMPTS) throw e
+                }
+                delay(300)
             }
-            return link
         }
     }
 }

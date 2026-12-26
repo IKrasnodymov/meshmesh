@@ -91,6 +91,21 @@ String chessChoiceText(const ChessMatch& m){
  return chessLocalSan(san.c_str());
 }
 #endif
+#if defined(MM_MIDRES)
+// 160x80 TFT: the board in its colours, 10-pixel squares over the whole height; the 5x6 pieces outlined on them.
+void drawMidBoard(const ChessMatch& m,bool cursor,const chess::Move* list,unsigned n){
+ GFXcanvas8& s=hardware.canvas->screen;constexpr int S=10;bool blink=(millis()/300)%2;
+ int from=-1,to=-1;if(m.game.plies){chess::Move last=m.game.moves[m.game.plies-1];from=chess::moveFrom(last);to=chess::moveTo(last);}
+ for(int sq=0;sq<64;sq++){int x,y;squareXY(m,sq,x,y);x=x/8*S;y=y/8*S;bool dark=(chess::fileOf(sq)+chess::rankOf(sq))%2==0;
+  s.fillRect(x,y,S,S,sq==chessHeld&&blink?ColTarget:sq==from||sq==to?ColLastMove:dark?ColBoardDark:ColBoardLight);
+  int8_t p=m.game.pos.board[sq];
+  if(p){int type=p>0?p:-p;for(int yy=-1;yy<=6;yy++)for(int xx=-1;xx<=5;xx++){bool in=glyphAt(type,xx,yy);
+   if(in)s.drawPixel(x+3+xx,y+2+yy,p>0?ColInk:ColPieceDark);else if(p>0&&ringAt(type,xx,yy))s.drawPixel(x+3+xx,y+2+yy,ColPieceDark);}}
+  for(unsigned i=0;i<n;i++)if(chess::moveFrom(list[i])==chessHeld&&chess::moveTo(list[i])==sq){if(p)s.drawRect(x,y,S,S,ColBad);else s.fillCircle(x+S/2,y+S/2,2,ColBad);}
+ }
+ if(cursor){int x,y;squareXY(m,chessCursor,x,y);x=x/8*S;y=y/8*S;s.drawRect(x,y,S,S,ColPieceDark);s.drawRect(x+1,y+1,S-2,S-2,ColCursor);}
+}
+#endif
 #if defined(MM_HIRES)
 // TFT: the board at its own resolution, 16-pixel squares in the left 128x128 of the screen; 12x13
 // silhouettes, bit 11 = left column: white pieces filled white with a dark outline, black pieces solid.
@@ -130,6 +145,9 @@ void drawChessBoard(const ChessMatch& m){
  chessSettle(m);bool picking=chessPicking(m),cursor=picking&&chessCursor>=0&&(chessHeld>=0||(millis()/400)%3);
 #endif
  chess::Move list[chess::MaxMoves];unsigned n=chessHeld>=0&&m.myTurn()?m.game.pos.legal(list):0;
+#if defined(MM_MIDRES)
+ drawMidBoard(m,cursor,list,n);
+#else
  for(int sq=0;sq<64;sq++){int x,y;squareXY(m,sq,x,y);bool dark=(chess::fileOf(sq)+chess::rankOf(sq))%2==0;
   if(dark)for(int yy=0;yy<8;yy+=2)for(int xx=0;xx<8;xx+=2)c.drawPixel(x+xx,y+yy,1);
   int8_t p=m.game.pos.board[sq];
@@ -143,6 +161,7 @@ void drawChessBoard(const ChessMatch& m){
  if(m.game.plies){chess::Move last=m.game.moves[m.game.plies-1];for(int sq:{chess::moveFrom(last),chess::moveTo(last)}){int x,y;squareXY(m,sq,x,y);c.drawPixel(x,y,1);c.drawPixel(x+7,y,1);c.drawPixel(x,y+7,1);c.drawPixel(x+7,y+7,1);}}
  if(chessHeld>=0&&(millis()/300)%2){int x,y;squareXY(m,chessHeld,x,y);c.drawRect(x,y,8,8,1);c.drawRect(x+1,y+1,6,6,0);}
  if(cursor){int x,y;squareXY(m,chessCursor,x,y);c.drawRect(x,y,8,8,1);c.drawRect(x+1,y+1,6,6,1);}
+#endif
  c.drawFastVLine(65,0,64,1);
  say(68,8,clipped(m.name,11),small);say(68,17,t("you: ","вы: ")+(m.mine==chess::White?t("white","белые"):t("black","чёрные")),small);
  textLinesAt(chessStateText(m),68,27,picking?1:2,11);

@@ -115,6 +115,15 @@ the app removes the old bond and asks for the PIN again. BLE is slower than the 
 lists (history, nodes, chess, settings) are re-read only when `status` changes or
 every 20 s, and the page refreshes every 4 s.
 
+Since 0.24.0 (firmware 0.35.0):
+
+- a failed connection (code 133 or 62: the first packet of the connection was lost) is tried up to five times;
+- when the link drops, the app waits for the board for up to 15 minutes and reconnects by itself, keeping the open chat; the
+  "link lost" notification comes only if the link has not returned within 30 s;
+- the history is read again when `history_rev` in `status` changes, not after every packet of other nodes; while a direct message in
+  an open chat waits for its acknowledgement, the page refreshes every second;
+- replies over BLE fill whole notifications: reading the history took 1.1 s instead of 3.8 s.
+
 ### USB
 
 M9 (CH340 bridge, 1A86:7522) and Heltec V4 (built-in ESP32-S3 USB, 303A:1001) over OTG.

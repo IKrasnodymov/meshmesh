@@ -1,17 +1,28 @@
 # MeshMesh verification
 
-> **0.35.0 / Android 0.24.0: channel repeat, "Send again", search, countries** (25 December 2026). A channel message whose repeat was not
+> **0.35.0 / Android 0.24.0: channel repeat, "Send again", search, countries, battery** (26 December 2026). A channel message whose repeat was not
 > heard goes out once more as the same packet; an undelivered one is sent by hand (`resend SESSION ID`, page, screens); search in
 > chats on the page; 902–928 MHz, SF5–6 and a country list; screen turned over (`docs/en/channels.md`, `docs/en/networks.md`, `docs/en/boards.md`).
 > **Checked:** `tools/mesh_sim`, 11 scenarios: the repeater missed a message, and the second packet is byte for byte the same with one
 > copy at the recipients; the sender does not hear the repeat, and no second copy is shown; no repeat without repeaters; `resend` of
 > a direct and a channel message; exchange at SF5 and SF6. `tools/ui_preview` scenarios of five interfaces, with sending again on M9, Heltec and
 > T114. The page in Chromium with `tools/web_demo.py` and substituted answers: search and the jump to a message, the button, the
-> fallback for older firmware, choosing a country and saving. All 18 boards build. Chinese images: T114 702696 bytes of 712704, GAT562 683772;
+> fallback for older firmware, choosing a country and saving. All 18 boards build. Chinese images: T114 703288 bytes of 712704, GAT562 684348, T096 688640, fakeTec 681956;
 > without switching off the unused USB classes of the nRF52 (video, MIDI, HID, disk, WebUSB) the Chinese T114 did not fit (713720). The simulator also
 > passes on Linux with ASan and UBSan, as in CI. Android tests and the release build pass.
-> **Not checked:** nothing on hardware, no boards were on USB: neither the USB port, the 1200-baud touch and updating of the nRF52 without the extra USB classes, nor the repeat and `resend` on air, nor 902–928 MHz and SF5–6 on
-> real transceivers, nor the turned OLED and TFT, nor the app on a phone. Native speakers have not read the translations.
+> **Battery and links** (26 December, `docs/en/power.md`, `docs/en/android.md`): Bluetooth radio sleep on the ESP32-S3, 80 MHz with Bluetooth and light
+> sleep without it on compact boards, history written in batches, connection retries and automatic reconnection in the app. A second
+> copy of a sent message that appeared on the page for a moment is fixed. The T096 and Wireless Tracker fill the 160×80 screen.
+> **Checked on hardware** (M9, Heltec V4, T114, an NX729J phone, 26 December; the full `finish_on_hardware.py` run was not done):
+> USB, the 1200-baud touch and an update of the T114 without the extra USB classes, with history, contacts and key kept; M9 ↔ T114
+> 6 of 6 direct messages with ACK; after the history change T114 → M9 6 of 6 at the first attempt (a 1–2 s write used to lose
+> acknowledgements); a temporary channel on three boards, one copy each; an unheard message repeated once after 20 s; `resend` for a channel
+> and a direct message; SF6 between M9 and V4; 915 MHz accepted, 800 refused; an idle V4 with Bluetooth: 80 MHz, `ble_sleep` 99 %, chip 31 °C instead of
+> 43–44; light sleep of the V4 in a temporary build that ignores USB: 172 of 180 s asleep, 8 of 8 messages at the first attempt. The app (a separate
+> test copy) over BLE: connections to three boards, one bubble per message, the delivery mark in 4–5 s instead of 13–25, the link
+> back 10 s after a board restart, a background notification.
+> **Not checked:** current and battery hours; the T096 and Wireless Tracker on the boards themselves; 902–928 MHz on air; the other
+> community boards; the GAT562 with this version; updating the app on a phone from the site. Native speakers have not read the translations.
 
 > **0.34.1: more reliable radio** (25 December 2026). The busy-channel check before sending never worked on the SX1262
 > before this version: RadioLib leaves only the enabled flags in the register, the preamble flag was not enabled, and a board

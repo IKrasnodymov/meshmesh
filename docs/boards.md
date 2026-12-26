@@ -17,7 +17,7 @@
 | Цель PlatformIO | Плата | Чип, flash / PSRAM | LoRa | Экран, ввод | Интерфейс |
 |---|---|---|---|---|---|
 | `heltec_v3` | Heltec WiFi LoRa 32 V3 | ESP32-S3, 8 МБ / — | SX1262 | OLED SSD1306 128×64, PRG | как Heltec V4 |
-| `heltec_tracker` | Heltec Wireless Tracker V1.1 | ESP32-S3, 8 МБ / — | SX1262 | TFT ST7735 160×80, PRG; GPS | как Heltec V4 (128×64 по центру) |
+| `heltec_tracker` | Heltec Wireless Tracker V1.1 | ESP32-S3, 8 МБ / — | SX1262 | TFT ST7735 160×80, PRG; GPS | как Heltec V4, во весь экран в цвете |
 | `tdeck` | LilyGO T-Deck / T-Deck Plus | ESP32-S3, 16 МБ / 8 МБ | SX1262 | TFT ST7789 320×240, клавиатура, трекбол, SD; GPS у Plus | как M9 |
 | `tbeam` | LilyGO T-Beam v1.x (SX1262) | ESP32, 4 МБ / 4 МБ* | SX1262 | OLED SSD1306 (если установлен), IO38; GPS; PMU AXP192/AXP2101 | как Heltec V4 |
 | `tbeam_supreme` | LilyGO T-Beam Supreme (SX1262) | ESP32-S3, 8 МБ / 8 МБ | SX1262 | OLED SH1106, BOOT; GPS; PMU AXP2101 | как Heltec V4 |
@@ -27,7 +27,7 @@
 | `station_g2` | B&Q Station G2 | ESP32-S3, 16 МБ / 8 МБ | SX1262 + усилитель | OLED SH1106, USER; GPS — внешний модуль | как Heltec V4 |
 | `thinknode_m2` | Elecrow ThinkNode M2 | ESP32-S3, 4 МБ / — | SX1262 | OLED SH1106, кнопка, зуммер | как Heltec V4 |
 | `heltec_e213` | Heltec Vision Master E213 | ESP32-S3, 16 МБ / 8 МБ | SX1262 | e-ink 2,13" 250×122, BOOT | как Heltec V4 (128×64, увеличено) |
-| `heltec_t096` | Heltec Mesh Node T096 | nRF52840, 1 МБ / — | SX1262 + KCT8103L | TFT ST7735 160×80, USER; GPS UC6580 | как Heltec V4 (128×64 по центру) |
+| `heltec_t096` | Heltec Mesh Node T096 | nRF52840, 1 МБ / — | SX1262 + KCT8103L | TFT ST7735 160×80, USER; GPS UC6580 | как Heltec V4, во весь экран в цвете |
 | `faketec` | fakeTec (ProMicro nRF52840 + SX1262) | nRF52840, 1 МБ / — | SX1262 (HT-RA62, E22) | OLED SSD1306 и кнопка — если установлены; GPS по желанию | как Heltec V4 |
 
 \* у ESP32 классического из 8 МБ PSRAM адресуются 4 МБ; прошивка их не требует.
@@ -224,12 +224,15 @@ Wi-Fi, BLE, GPS, батарея, питание PMU. Исключение — о
   Vext. Кнопка — BOOT (GPIO0); вторая кнопка (GPIO21) не используется. Батарея — GPIO7 через ключ GPIO46, множитель
   Meshtastic 4,9 × 1,03. GPS нет.
 - **Mesh Node T096** (`heltec_t096`, `src/nrf52/HardwareT096.cpp`, вариант `variants/heltec_t096`): nRF52840,
-  интерфейс 128×64 по центру TFT 160×80, как у Wireless Tracker; инициализация панели — `INITR_MINI160x80` с порядком BGR,
+  интерфейс во весь TFT 160×80, как у Wireless Tracker (ниже); инициализация панели — `INITR_MINI160x80` с порядком BGR,
   как в MeshCore. Усилитель KCT8103L: питание P0.30, CSD P0.12 включены, CTX (P1.09) — высокий на передаче, низкий на
   приёме (с LNA); переключает его RadioLib (`setRfSwitchPins`), как у Heltec V4. Усилитель добавляет около 13 дБ:
   по умолчанию 10 dBm на SX1262 — около 23 dBm на антенне; предел настройки 22 dBm (как в MeshCore). GPS UC6580 на 115200,
   приём на P0.25 (так у MeshCore `PIN_GPS_RX` и Meshtastic; у MeshCore в `variant.h` выводы Serial1 записаны наоборот).
   Vext (P0.26) питает экран и GPS, поэтому выключается только вместе с платой.
+- **Экран 160×80 (0.35.0, T096 и Wireless Tracker):** раньше интерфейс занимал окно 128×64 посередине, теперь — все точки, со своими
+  шрифтами и цветами: цветные доски шахмат, шашек и морского боя, эмодзи 12×12 (`MM_MIDRES`, `include/HiresCanvas.h`,
+  `src/UiHeltec.cpp`). Экраны просмотрены в `tools/ui_preview/build.sh t096`; на самих платах — нет.
 - **fakeTec** (`faketec`, `src/nrf52/HardwareFaketec.cpp`, вариант `variants/faketec`): ProMicro nRF52840 (nice!nano)
   с модулем SX1262. Выводы — из варианта MeshCore `promicro`, переписаны в номера GPIO: LoRa SCK P1.11, MISO P0.02,
   MOSI P1.15, NSS P1.13, DIO1 P0.10, RESET P0.09, BUSY P0.29, питание модуля P0.13, RXEN P0.17; OLED SDA P1.04, SCL P0.11;

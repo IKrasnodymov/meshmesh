@@ -92,6 +92,18 @@ void advertise(){
   adv.setCompleteServices(NimBLEUUID(NusService));adv.setManufacturerData(std::string("\xff\xffMM",4));scan.setName(name.c_str());
   auto* a=NimBLEDevice::getAdvertising();a->setAdvertisementData(adv);a->setScanResponseData(scan);
 }
+// Often for a minute after Bluetooth is turned on or a phone leaves, then every 0.42 s: the radio sleeps in between
+// (Power.cpp). Once a second a computer caught one advertisement in seven. Units of 0.625 ms.
+constexpr uint16_t AdvertFast=244,AdvertSlow=668;constexpr uint32_t AdvertFastMs=60000;
+bool advertsSlow=false;uint32_t advertsSince=0;
+void advertStart(bool slow){auto* a=NimBLEDevice::getAdvertising();if(a->isAdvertising())a->stop();
+  a->setMinInterval(slow?AdvertSlow:AdvertFast);a->setMaxInterval(slow?AdvertSlow:AdvertFast);a->start();advertsSlow=slow;}
+void advertTick(){
+  if(!bluetoothOn)return;
+  NimBLEServer* b=NimBLEDevice::getServer();if(b&&b->getConnectedCount()){advertsSince=0;return;}
+  if(!advertsSince){advertsSince=millis()|1;advertStart(false);}
+  else if(!advertsSlow&&millis()-advertsSince>=AdvertFastMs)advertStart(true);
+}
 }
 String bleName(){
   // The scan response holds 29 bytes: the name cut to 15, then 4 hex digits of the node key, so boards
@@ -177,7 +189,7 @@ void portalToggle() {
   }
   meshRadio.dirty=true;
 }
-void bleRename(){if(!bluetoothOn)return;auto* a=NimBLEDevice::getAdvertising();a->stop();advertise();a->start();}
+void bleRename(){if(!bluetoothOn)return;NimBLEDevice::getAdvertising()->stop();advertise();advertsSince=0;}
 void bleToggle() {
   if(bleProbeActive()) {meshRadio.event="BLE probe busy";meshRadio.dirty=true;return;}
   radar.releaseBle(); // stops the radar scan; it scans on the stack again next tick
@@ -205,7 +217,7 @@ void bleToggle() {
       auto appRx=nus->createCharacteristic("6E400002-B5A3-F393-E0A9-E50E24DCCA9E",NIMBLE_PROPERTY::WRITE|NIMBLE_PROPERTY::WRITE_AUTHEN);
       appRx->setCallbacks(&appCallbacks);nus->start();
     }
-    advertise();b->advertiseOnDisconnect(true);NimBLEDevice::getAdvertising()->start();bluetoothOn=true;meshRadio.event="BLE PIN: "+String(pinCode);
+    advertise();b->advertiseOnDisconnect(false);advertStart(false);advertsSince=millis()|1;bluetoothOn=true;meshRadio.event="BLE PIN: "+String(pinCode);
   }
   config.saveBle(bluetoothOn);meshRadio.dirty=true;
 }
@@ -214,6 +226,7 @@ void portalTick() {
   if(serve!=serving){if(serve)server.begin();else server.stop();serving=serve;}
   if(serving)server.handleClient();
   if(wifiOffPending){wifiOffPending=false;if(wifiOn)portalToggle();}
+  advertTick();
   if(webRadar&&millis()-webRadarAt>10000)webRadarRelease(); // the page was closed or the phone left
   if(commands && !bleResponse.length() && !bleHistory) {
     BleCommand cmd;
@@ -238,8 +251,8 @@ void portalTick() {
     if(os_msys_num_free()<6){nextNotification=millis()+4;return;}
     unsigned room=244;NimBLEServer* s=NimBLEDevice::getServer();
     for(uint16_t id:s->getPeerDevices()){unsigned mtu=s->getPeerMTU(id);if(mtu>=23&&mtu-3<room)room=mtu-3;}
-    if(bleHistory){size_t size=0;const uint8_t* bytes=bleHistory->peek(size);
-      if(size){size=min(size_t(room),size);bleTx->notify(bytes,size);bleHistory->advance(size);nextNotification=millis()+(size>20?8:15);}
+    if(bleHistory){size_t size=0;const uint8_t* bytes=bleHistory->chunk(room,size);
+      if(size){bleTx->notify(bytes,size);bleHistory->sent();nextNotification=millis()+(size>20?8:15);}
       if(bleHistory->finished()){bool okay=bleHistory->okay();bleHistory.reset();if(!okay){bleResponse="\nERR history stream memory\n";bleOffset=0;}}
       return;}
     unsigned length=min(room,bleResponse.length()-bleOffset);

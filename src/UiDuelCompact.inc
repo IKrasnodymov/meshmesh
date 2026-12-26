@@ -152,6 +152,20 @@ void ckBoard(const Duel& g){
  auto& c=*hardware.canvas;c.fillScreen(0);ckSettle(g);bool picking=ckPicking(g),blink=(millis()/300)%2;
  checkers::Move shown;bool offer=ckShown(g,shown);int taken[12];unsigned nt=offer?ckTaken(g,shown,taken):0;
  checkers::Move l[checkers::MaxMoves];unsigned n=duelHeld>=0&&picking?g.game.pos.legal(l):0;
+#if defined(MM_MIDRES)
+ // 160x80 TFT: the board in its colours over the whole height, 10-pixel squares; crowned kings, targets and the
+ // pieces taken in red, the last move yellowish - as the chess board.
+ {GFXcanvas8& d=c.screen;constexpr int S=10;(void)n;int from=g.game.plies?int(g.game.last.from()):-1,to=g.game.plies?int(g.game.last.to()):-1;
+  d.fillRect(0,0,8*S,8*S,ColBoardLight);
+  for(int s=0;s<32;s++){int x,y;ckXY(g,s,x,y);x*=S;y*=S;d.fillRect(x,y,S,S,s==duelHeld&&blink?ColTarget:s==from||s==to?ColLastMove:ColBoardDark);
+   if(int8_t p=g.game.pos.board[s]){bool white=p>0;d.fillRoundRect(x+1,y+1,8,8,3,white?ColInk:ColPieceDark);d.drawRoundRect(x+1,y+1,8,8,3,white?ColPieceDark:ColDim);
+    if(p==checkers::King||p==-checkers::King)d.fillRect(x+3,y+3,4,4,ColWarn);}
+   for(unsigned i=0;i<nt;i++)if(taken[i]==s){d.drawLine(x+2,y+2,x+7,y+7,ColBad);d.drawLine(x+7,y+2,x+2,y+7,ColBad);}
+   for(unsigned i=0;i<n;i++)if(l[i].from()==duelHeld&&l[i].to()==s)d.fillRect(x+3,y+3,4,4,ColBad);}
+  auto frame=[&](int x,int y){d.drawRect(x*S,y*S,S,S,ColPieceDark);d.drawRect(x*S+1,y*S+1,S-2,S-2,ColCursor);};
+  if(offer){int x,y;for(unsigned i=1;i+1<shown.n;i++){ckXY(g,shown.path[i],x,y);d.fillRect(x*S+3,y*S+3,4,4,ColCursor);}ckXY(g,shown.to(),x,y);frame(x,y);}
+  if(picking&&duelHeld<0&&duelCursor>=0&&(millis()/400)%3){int x,y;ckXY(g,duelCursor,x,y);frame(x,y);}}
+#else
  for(int s=0;s<32;s++){int x,y;ckXY(g,s,x,y);x*=8;y*=8;
   int8_t p=g.game.pos.board[s];bool cross=false;for(unsigned i=0;i<nt;i++)cross|=taken[i]==s;
   if(!p)for(int yy=0;yy<8;yy+=2)for(int xx=0;xx<8;xx+=2)c.drawPixel(x+xx,y+yy,1);
@@ -168,6 +182,7 @@ void ckBoard(const Duel& g){
  {int x=duelCursor%8,y=duelCursor/8;c.drawRect(x*8,y*8,8,8,1);c.drawRect(x*8+1,y*8+1,6,6,1);}
 #else
  if(picking&&duelHeld<0&&duelCursor>=0&&(millis()/400)%3){int x,y;ckXY(g,duelCursor,x,y);c.drawRect(x*8,y*8,8,8,1);c.drawRect(x*8+1,y*8+1,6,6,0);}
+#endif
 #endif
  c.drawFastVLine(65,0,64,1);bool white=g.mine==checkers::White;
  say(68,8,clipped(g.name,11),small);say(68,17,t("you: ","вы: ")+(white?t("white","белые"):t("black","чёрные")),small);
@@ -266,12 +281,36 @@ void seaField(const Duel& g,bool own,int x0,int y0){
    else if(g.revealed&&g.theirs.shipAt(k)>=0){c.drawRect(x,y,5,5,1);c.drawPixel(x+2,y+2,1);}}
   if(k==last)c.drawRect(x-1,y-1,7,7,1);}
 }
+#if defined(MM_HIRES) || defined(MM_MIDRES)
+// Colour TFTs: the same field in colours, `cell` screen pixels a cell.
+void seaColourField(GFXcanvas8& d,const Duel& m,bool own,int x0,int y0,int cell){
+ d.fillRect(x0,y0,cell*10+1,cell*10+1,ColLine);bool blink=(millis()/300)%2;int last=own?m.lastIn:m.lastOut,s=cell-1;
+ for(int k=0;k<sea::Cells;k++){int x=x0+1+k%10*cell,y=y0+1+k/10*cell;uint16_t fill=ColCard;bool cross=false,dot=false;
+  if(own){int ship=m.home.fleet.shipAt(k);bool shot=m.home.isShot(k);fill=ship<0?ColDiceNumber:shot&&m.home.sunk(ship)?ColDiceFail:ColDim;cross=ship>=0&&shot;dot=ship<0&&shot;}
+  else{uint8_t mk=m.target.mark[k];if(mk==sea::Miss||m.target.around(k))fill=ColDiceNumber;else if(mk==sea::Sunk)fill=ColDiceFail;dot=mk==sea::Miss;cross=mk==sea::Hit||mk==sea::Sunk;}
+  d.fillRect(x,y,s,s,fill);
+  if(dot)d.fillRect(x+s/2-1,y+s/2-1,2+(cell>6),2+(cell>6),ColInfo);
+  uint16_t ink=fill==ColDiceFail?ColInk:ColBad;
+  if(cross&&cell>6)for(int q=0;q<2;q++){d.drawLine(x+2+q,y+2,x+s-3+q,y+s-3,ink);d.drawLine(x+s-3+q,y+2,x+2+q,y+s-3,ink);}else if(cross)d.fillRect(x+1,y+1,s-2,s-2,ink);
+  if(!own&&!cross&&m.revealed&&m.theirs.shipAt(k)>=0)d.drawRect(x,y,s,s,ColViolet);
+  if(!own&&k==m.aim){d.drawRect(x,y,s,s,ColTarget);if(blink)d.fillCircle(x+s/2,y+s/2,s/4,ColTarget);}
+  if(k==last)d.drawRect(x-1,y-1,cell+1,cell+1,ColWarn);}
+}
+#endif
 void seaBoard(const Duel& g){
  auto& c=*hardware.canvas;c.fillScreen(0);seaSettle(g);bool picking=seaPicking(g)&&!duelFleet,blink=(millis()/400)%3;
+#if defined(MM_MIDRES)
+ constexpr int C=7,X0=2,Y0=4;GFXcanvas8& d=c.screen;seaColourField(d,g,duelFleet,X0,Y0,C);
+#else
  seaField(g,duelFleet,0,0);
+#endif
  // The choice: a cell or a column framed (blinking), the column also marked under the field.
 #if defined(MM_JOYSTICK)
  if(!duelFleet&&g.state==Duel::Playing){int x=duelCursor%10*6,y=duelCursor/10*6;c.drawRect(x,y,7,7,1);if(blink)c.drawRect(x+1,y+1,5,5,0);c.fillRect(x+1,62,5,2,1);}
+#elif defined(MM_MIDRES)
+ if(picking){int col=duelColumn>=0?duelColumn:duelCursor>=100?duelCursor-100:-1;
+  if(col>=0)d.drawRect(X0+col*C,Y0,C+1,10*C+1,duelColumn>=0?ColAccent:ColCursor);
+  if(duelCursor>=0&&duelCursor<100&&blink)d.drawRect(X0+duelCursor%10*C,Y0+duelCursor/10*C,C+1,C+1,ColCursor);}
 #else
  if(picking){int col=duelColumn>=0?duelColumn:duelCursor>=100?duelCursor-100:-1;
   if(col>=0){c.fillRect(col*6+1,62,5,2,1);if(duelColumn<0&&blink)c.drawRect(col*6,0,7,61,1);}

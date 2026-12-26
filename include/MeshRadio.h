@@ -48,7 +48,7 @@ struct ChatMessage {
   bool signal=false;int8_t snr=0;int16_t rssi=0;uint8_t heard=0,echoes=0;
   struct Echo {uint8_t hash[3],size;int8_t snr;} echo[4]={};
   uint32_t packet=0; // RAM only: the start of the MeshCore packet hash, to match the copies; 0: none
-  bool echoSaved=true; // RAM only: a copy heard since it was last saved
+  bool saved=true; // RAM only: false - changed since it was last written (MeshRadio::saveLater)
   // RAM only. uptime: the second of this boot it was recorded in while the clock was not set (timestamp 0);
   // the time is filled in when the clock is set. seen: an incoming one read on the screen.
   uint32_t uptime=0;bool seen=false;
@@ -67,6 +67,7 @@ class MeshRadio {
  public:
   DeviceRadio radio;
   bool ready=false;int16_t radioError=0;
+  uint32_t historyRevision=0; // "history_rev" in status: the page and the app read the messages again only when it moved
   uint64_t nodeId=0;uint32_t networkId=0,rxCount=0,txCount=0,rejected=0,relayed=0,replaced=0; // replaced: contacts overwritten by new nodes
   uint32_t txWaits=0,staleFlags=0; // sends put off because a packet was arriving; false preambles and headers dropped
   uint32_t received=0,delivered=0; // chat messages received and delivery ACKs since boot (the pet counts them)
@@ -152,7 +153,7 @@ class MeshRadio {
   uint8_t lastFrame[255]={};size_t lastFrameSize=0;
   uint32_t queue(const String& text,uint64_t destination,bool game,bool probe=false);
   bool startRadio(bool quiet);int16_t startReceiving();void addMessage(const ChatMessage& m,bool persist=true);
-  void status(uint32_t id,ChatMessage::Status value,bool txError=false);void track(const Pending& wait,unsigned attempt,bool delivered=false,uint8_t pathLen=255,const uint8_t* path=nullptr);uint32_t echoDue=0;void tickEchoes();void persist(const ChatMessage& m);void stampLate();unsigned unstamped=0;
+  void status(uint32_t id,ChatMessage::Status value,bool txError=false);void track(const Pending& wait,unsigned attempt,bool delivered=false,uint8_t pathLen=255,const uint8_t* path=nullptr);uint32_t saveDue=0,saveSince=0;void saveLater(ChatMessage& m,uint32_t ms=300);void saveTick(bool now=false);void saveHistory();bool awaiting() const;void stampLate();unsigned unstamped=0;
   Peer* contact(uint64_t id);
   bool historyProtected(const ChatMessage& m) const;void historyErase(unsigned index);void compactHistoryTick();
   uint32_t historyGeneration=0;bool compactRequested=false;

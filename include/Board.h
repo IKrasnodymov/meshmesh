@@ -168,6 +168,10 @@
 #if defined(MM_COMPACT) && !defined(MM_NRF52) && (defined(MM_HELTEC_V4) || defined(MM_PANEL_SSD1306) || defined(MM_PANEL_SH1106) || defined(MM_PANEL_ST7735))
 #define MM_FLIP 1
 #endif
+// The compact 128x64 layout drawn over the whole 160x80 colour TFT, x 1.25, with larger fonts (HiresCanvas.h): Tracker, T096.
+#if defined(MM_PANEL_ST7735)
+#define MM_MIDRES 1
+#endif
 // Colour TFT at its own resolution under the 128x64 compact layout (HiresCanvas.h, Palette.h).
 #if defined(MM_BOARD_T114)
 #define MM_HIRES 1

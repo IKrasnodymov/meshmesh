@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build and render the screen UI on the host: tools/ui_preview/build.sh m9|tdeck|heltec|gat562|t114 OUTDIR [LANG]
+# Build and render the screen UI on the host: tools/ui_preview/build.sh m9|tdeck|heltec|gat562|t114|t096 OUTDIR [LANG]
 # tdeck: the M9 interface with the T-Deck keys and the touch checks (it stops at the first failure).
 # LANG is a code of include/I18n.h (ru by default); a list with spaces ("ru en de") renders each into OUTDIR/<code>/.
 set -e
@@ -14,6 +14,8 @@ if [ "$BOARD" = heltec ];then DEF="$DEF -DMM_HELTEC_V4=1 -DMM_COMPACT=1";SRC=$RO
 if [ "$BOARD" = gat562 ];then DEF="$DEF -DMM_HELTEC_V4=1 -DMM_COMPACT=1 -DMM_JOYSTICK=1 -DMM_NO_WIFI=1";SRC=$ROOT/src/UiHeltec.cpp;fi
 # T114: the one-button 128x64 interface drawn at 240x135 on the colour TFT (HiresCanvas), without Wi-Fi.
 if [ "$BOARD" = t114 ];then DEF="$DEF -DMM_HELTEC_V4=1 -DMM_COMPACT=1 -DMM_HIRES=1 -DMM_NO_WIFI=1";SRC=$ROOT/src/UiHeltec.cpp;fi
+# T096: the same interface over a 160x80 colour TFT, x 1.25 with larger fonts (also the Wireless Tracker), without Wi-Fi.
+if [ "$BOARD" = t096 ];then DEF="$DEF -DMM_HELTEC_V4=1 -DMM_COMPACT=1 -DMM_PANEL_ST7735=1 -DMM_NO_WIFI=1";SRC=$ROOT/src/UiHeltec.cpp;fi
 INC="-I$ROOT/tools/ui_preview/shim -I$ROOT/include -I$ROOT/lib/MeshProtocol -I$LIB/ArduinoJson/src -I$LIB/Adafruit\ GFX\ Library -I$LIB/U8g2_for_Adafruit_GFX/src"
 B=$(mktemp -d)
 cc -c -O1 -w "$LIB/U8g2_for_Adafruit_GFX/src/u8g2_fonts.c" -o "$B/fonts.o"

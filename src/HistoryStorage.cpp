@@ -23,6 +23,9 @@ static HistoryFs* historyFs(){return hardware.sdOk?static_cast<fs::FS*>(&SD):har
 #endif
 namespace {
 bool snapshotReady=false;
+// Bytes appended since the last snapshot. The log keeps two segments, and the snapshot must stay in one of them until
+// the next: it is made anew after a part of a segment, not for every message as before 0.35.0.
+size_t logged=0;constexpr size_t LogLimit=historySegment>32*1024?32*1024:historySegment*2/3;
 bool commitSnapshot(HistoryFs* fs){
  // Keep a recoverable full file until the new one has its final name.
  if(fs->exists("/meshmesh/history.jsonl")){
@@ -33,7 +36,7 @@ bool commitSnapshot(HistoryFs* fs){
   if(!fs->exists("/meshmesh/history.jsonl")&&fs->exists("/meshmesh/history.previous.jsonl"))fs->rename("/meshmesh/history.previous.jsonl","/meshmesh/history.jsonl");
   return false;
  }
- fs->remove("/meshmesh/history.previous.jsonl");snapshotReady=false;return true;
+ fs->remove("/meshmesh/history.previous.jsonl");snapshotReady=false;logged=0;return true;
 }
 uint32_t rowChecksum(uint32_t crc,const String& row){for(unsigned i=0;i<row.length();i++){crc^=uint8_t(row[i]);crc*=16777619u;}crc^='\n';return crc*16777619u;}
 String historyRow(const MeshRadio& radio,const ChatMessage& m){StaticJsonDocument<1024>d;d["protocol"]=m.protocol;d["source"]=radio.idText(m.source);d["destination"]=radio.idText(m.destination);d["session"]=m.session;d["id"]=m.id;d["time"]=m.timestamp;d["name"]=m.name;d["text"]=m.text;d["outgoing"]=m.outgoing;d["status"]=int(m.status);if(m.route){d["route"]=int(m.route);d["hops"]=m.hops;d["tries"]=m.tries;}MeshRadio::pathJson(d.as<JsonObject>(),m);String row;serializeJson(d,row);return row;}
@@ -53,23 +56,25 @@ static uint32_t generation=0,crc=0;static unsigned index=0;HistoryFs* fs=history
  String end="{\"mm_commit\":"+String(index)+",\"crc\":"+String(crc)+"}";bool written=next.print(end)==end.length()&&next.write(uint8_t('\n'))==1;next.close();if(!written){fs->remove("/meshmesh/history.next.jsonl");return;}
  snapshotReady=true;if(commitSnapshot(fs))compactRequested=false;
 }
-void MeshRadio::persist(const ChatMessage& m) {
-  HistoryFs* fs=historyFs();if(!fs)return;
-  if(snapshotReady&&!commitSnapshot(fs))return;
+// Appends every row changed since it was last written, with the file opened once.
+void MeshRadio::saveHistory(){
+  HistoryFs* fs=historyFs();if(!fs||(snapshotReady&&!commitSnapshot(fs)))return;
+  unsigned i=0;while(i<historyCount&&history[i].saved)i++;if(i==historyCount)return;
   File f=fs->open("/meshmesh/history.jsonl",FILE_APPEND);if(!f) {fs->mkdir("/meshmesh");f=fs->open("/meshmesh/history.jsonl",FILE_APPEND);}if(!f)return;
   // Bound the log: retain one previous segment; never touch other apps' files.
-  if(f.size()>historySegment) {f.close();fs->remove("/meshmesh/history.previous.jsonl");fs->rename("/meshmesh/history.jsonl","/meshmesh/history.previous.jsonl");f=fs->open("/meshmesh/history.jsonl",FILE_APPEND);}
-  String row=historyRow(*this,m);f.println(row);f.close();historyGeneration++;
-
+  if(f.size()>historySegment) {f.close();fs->remove("/meshmesh/history.previous.jsonl");fs->rename("/meshmesh/history.jsonl","/meshmesh/history.previous.jsonl");f=fs->open("/meshmesh/history.jsonl",FILE_APPEND);if(!f)return;}
+  for(;i<historyCount;i++)if(!history[i].saved){String row=historyRow(*this,history[i]);f.println(row);logged+=row.length()+2;history[i].saved=true;}
+  f.close();historyGeneration++;if(logged>=LogLimit)compactRequested=true;
 }
 void MeshRadio::restoreHistory() {
   HistoryFs* fs=historyFs();if(!fs)return;
-  bool recovered=completedHistory(fs);
+  bool recovered=completedHistory(fs);const bool previous=!recovered&&fs->exists("/meshmesh/history.previous.jsonl");
   for(const char* path:{"/meshmesh/history.previous.jsonl","/meshmesh/history.jsonl","/meshmesh/history.next.jsonl"}) {
     if(recovered?strcmp(path,"/meshmesh/history.next.jsonl")!=0:strcmp(path,"/meshmesh/history.next.jsonl")==0)continue;
     File f=fs->open(path,FILE_READ);if(!f)continue;
+    const bool split=previous&&!strcmp(path,"/meshmesh/history.jsonl"); // the snapshot may be the previous segment
     while(f.available()) {
-      String row=f.readStringUntil('\n');StaticJsonDocument<1024> d;if(deserializeJson(d,row)||!d.containsKey("source"))continue;
+      String row=f.readStringUntil('\n');if(split)logged+=row.length()+1;StaticJsonDocument<1024> d;if(deserializeJson(d,row)||!d.containsKey("source"))continue;
       ChatMessage m;m.protocol=d["protocol"]|1;m.source=strtoull(d["source"]|"0",nullptr,16);const char* dest=d["destination"]|"ALL";m.destination=strcmp(dest,"ALL")==0?meshmesh::Broadcast:strtoull(dest,nullptr,16);
       m.session=d["session"]|0u;m.id=d["id"]|0u;m.timestamp=d["time"]|0u; // unsigned: "|0" reads an id above 2^31 as 0
       m.outgoing=d["outgoing"]|false;m.status=ChatMessage::Status(constrain(d["status"]|0,0,4));
@@ -81,14 +86,14 @@ void MeshRadio::restoreHistory() {
     f.close();
   }
   if(recovered){snapshotReady=true;commitSnapshot(fs);}
-  trimHistory();
+  trimHistory();compactRequested=logged>=LogLimit;
   // Pending delivery belongs to the previous boot session and is not resumed.
   // Preserve confirmed deliveries and completed broadcasts; never invent an ACK.
   for(unsigned i=0;i<historyCount;i++) {
     auto& m=history[i];
     if(m.outgoing && (m.status==ChatMessage::Queued ||
         (m.status==ChatMessage::Sent && !channels::isChannel(m.destination)))) {
-      m.status=ChatMessage::Failed;persist(m);
+      m.status=ChatMessage::Failed;saveLater(m);
     }
   }
 }

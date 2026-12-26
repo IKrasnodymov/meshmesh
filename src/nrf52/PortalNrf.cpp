@@ -80,7 +80,7 @@ void start(){
   appRx.setProperties(CHR_PROPS_WRITE|CHR_PROPS_WRITE_WO_RESP);appRx.setPermission(SECMODE_NO_ACCESS,SECMODE_ENC_WITH_MITM);appRx.setMaxLen(companion::MaxFrame);appRx.setWriteCallback(onAppWrite);appRx.begin();
   appTx.setProperties(CHR_PROPS_READ|CHR_PROPS_NOTIFY);appTx.setPermission(SECMODE_ENC_WITH_MITM,SECMODE_NO_ACCESS);appTx.setMaxLen(companion::MaxFrame);appTx.begin();
   advertise();
-  Bluefruit.Advertising.setInterval(32,244);Bluefruit.Advertising.setFastTimeout(30);
+  Bluefruit.Advertising.setInterval(244,668);Bluefruit.Advertising.setFastTimeout(60); // as Portal.cpp: often for a minute, then every 0.42 s
   commands=xQueueCreate(4,sizeof(BleCommand));appFrames=xQueueCreate(4,sizeof(AppFrame));started=true;
 }
 }
@@ -146,8 +146,8 @@ void portalTick(){
   if(bleHistory&&int32_t(millis()-nextNotification)>=0){
     BLEConnection* link=client!=BLE_CONN_HANDLE_INVALID?Bluefruit.Connection(client):nullptr;
     if(!link||!tx.notifyEnabled(client)){bleHistory.reset();return;}
-    unsigned room=min(244u,unsigned(max(23,int(link->getMtu())))-3);size_t length=0;const uint8_t* bytes=bleHistory->peek(length);
-    if(length&&tx.notify(client,bytes,min(size_t(room),length))){bleHistory->advance(min(size_t(room),length));nextNotification=millis()+2;}else nextNotification=millis()+10;
+    unsigned room=min(244u,unsigned(max(23,int(link->getMtu())))-3);size_t length=0;const uint8_t* bytes=bleHistory->chunk(room,length);
+    if(length&&tx.notify(client,bytes,length)){bleHistory->sent();nextNotification=millis()+2;}else nextNotification=millis()+10;
     if(bleHistory->finished()){bool okay=bleHistory->okay();bleHistory.reset();if(!okay){bleResponse.reset(new(std::nothrow) String("\nERR history stream memory"));bleOffset=0;}}return;
   }
   if(bleResponse&&int32_t(millis()-nextNotification)>=0){

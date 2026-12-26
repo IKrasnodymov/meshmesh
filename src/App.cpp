@@ -50,7 +50,7 @@ String statusJson() {
 #if !defined(MM_NRF52)
   d["heap_max_block"]=ESP.getMaxAllocHeap(); // the largest internal-RAM allocation: what a board without PSRAM can still answer
 #endif
-  d["history_count"]=meshRadio.historyCount;d["idle_waits"]=powerIdleWaits();d["idle_wait_ms"]=powerIdleMs();d["idle_radio_events"]=powerRadioEvents();
+  d["history_count"]=meshRadio.historyCount;d["history_rev"]=meshRadio.historyRevision;d["idle_waits"]=powerIdleWaits();d["idle_wait_ms"]=powerIdleMs();d["idle_radio_events"]=powerRadioEvents();
   {int way=powerOnWay();d["power_on"]=way>=0?"button":way==-2?"power_key":"reset";
 #if defined(MM_BOARD_TDECK)
   if(way>=0)d["power_button"]="trackball";
@@ -68,6 +68,7 @@ String statusJson() {
   d["clock_trusted"]=hardware.clockTrusted;d["busy"]=meshRadio.busy();if(meshRadio.lastRxAt)d["rx_age"]=(millis()-meshRadio.lastRxAt)/1000;
 #if !defined(MM_NRF52)
   {nvs_stats_t nvs;if(nvs_get_stats(nullptr,&nvs)==ESP_OK){d["nvs_used"]=nvs.used_entries;d["nvs_free"]=nvs.free_entries;}} // 32-byte entries; the contacts no longer live there
+  d["ble_sleep"]=powerBleSleep();d["chip_temp"]=int(lroundf(temperatureRead())); // % of the time the Bluetooth radio slept lately; the chip's own sensor
 #endif
   d["quick_send"]=true;d["people_counter"]=true;d["wardrive"]=bool(MM_WARDRIVE);d["notification_dropped"]=notifications::dropped();
 #if defined(MM_COMPACT)

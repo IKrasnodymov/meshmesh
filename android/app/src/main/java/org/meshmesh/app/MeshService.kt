@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -89,7 +90,7 @@ class MeshService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_DISCONNECT) disconnect(I18n.t("Отключено"))
-        else if (api != null) showForeground()
+        else if (api != null || connecting?.isActive == true && foreground) showForeground()
         else stopSelf()
         return START_NOT_STICKY
     }
@@ -125,8 +126,9 @@ class MeshService : Service() {
     }
 
     @SuppressLint("MissingPermission")
-    fun connectBle(device: BluetoothDevice) = start("ble", device.address) { stage ->
-        val link = BleLink.open(this, device, stage)
+    fun connectBle(device: BluetoothDevice, again: Boolean = false) = start("ble", device.address, again) { stage ->
+        if (again) stage(I18n.t("Связь потеряна, подключаюсь снова…"))
+        val link = BleLink.open(this, device, again, stage)
         val transport = LineTransport(link)
         CommandApi(transport, "ble", device.name ?: "MeshMesh BLE", tiles) to transport
     }
@@ -162,11 +164,12 @@ class MeshService : Service() {
         api to null
     }
 
-    private fun start(kind: String, id: String, open: suspend (stage: (String) -> Unit) -> Pair<DeviceApi, LineTransport?>) {
-        disconnect(null)
+    /** again: the link was lost and the service, still in the foreground, waits for the board to come back. */
+    private fun start(kind: String, id: String, again: Boolean = false, open: suspend (stage: (String) -> Unit) -> Pair<DeviceApi, LineTransport?>) {
+        if (!again) disconnect(null)
         flashPort = null
         connecting = scope.launch {
-            val stage: (String) -> Unit = { publish("connecting", kind, it) }
+            val stage: (String) -> Unit = { publish("connecting", kind, it); if (again && foreground) showForeground() }
             var opened: DeviceApi? = null
             try {
                 val (rawApi, transport) = open(stage)
@@ -187,6 +190,7 @@ class MeshService : Service() {
                 publish("connected", kind, null, "$label · ${KIND_TEXT[kind]}")
                 rememberCredentials(api, s)
                 goForeground()
+                notifications.cancel(ID_LOST)
                 schedulePolling()
                 applyWardrive()
                 if (kind == "usb" && transport != null) keepAliveUsb(api, transport)
@@ -196,7 +200,8 @@ class MeshService : Service() {
             } catch (e: Throwable) {
                 if (opened !== api) opened?.close()
                 wifi?.release(); wifi = null
-                publish("failed", kind, e.message ?: e.javaClass.simpleName)
+                if (again) stopLink()
+                publish("failed", kind, if (again) I18n.t("Bluetooth: связь потеряна") else e.message ?: e.javaClass.simpleName)
             }
         }
     }
@@ -236,9 +241,17 @@ class MeshService : Service() {
         if (api !== which) return
         api = null
         which.close()
-        stopLink()
+        val last = Prefs(this).last
+        val board = if (which.kind == "ble" && last?.optString("kind") == "ble") runCatching { getSystemService(BluetoothManager::class.java).adapter?.getRemoteDevice(last.optString("id")) }.getOrNull() else null
+        if (board == null) stopLink() else { stopWardrive(); background?.cancel(); background = null; keepAlive?.cancel(); keepAlive = null }
         publish("lost", which.kind, reason)
-        if (!uiVisible && Alerts(Prefs(this).alerts).lost) notify(ID_LOST, I18n.t("Связь с устройством потеряна"), reason, "")
+        if (board != null) connectBle(board, again = true)
+        // A link that comes back by itself within half a minute is not worth a notification.
+        val again = if (board != null) connecting else null
+        scope.launch {
+            if (again != null) delay(30_000)
+            if (again?.isCancelled != true && api == null && !uiVisible && Alerts(Prefs(this@MeshService).alerts).lost) notify(ID_LOST, I18n.t("Связь с устройством потеряна"), reason, "")
+        }
     }
 
     // Firmware from the site over the USB link (flash/FirmwareUpdate): the ROM loader takes the port,
@@ -327,7 +340,8 @@ class MeshService : Service() {
         val stop = PendingIntent.getService(this, 1, Intent(this, MeshService::class.java).setAction(ACTION_DISCONNECT), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, CHANNEL_LINK)
             .setSmallIcon(R.drawable.ic_stat).setColor(0xFF1FC2AE.toInt())
-            .setContentTitle(I18n.t("MeshMesh подключён")).setContentText(label)
+            .setContentTitle(if (api != null) I18n.t("MeshMesh подключён") else I18n.t("Связь с устройством потеряна"))
+            .setContentText(if (api != null) label else state.optString("message"))
             .setContentIntent(open).setOngoing(true)
             .addAction(Notification.Action.Builder(null, I18n.t("Отключить"), stop).build())
             .build()
@@ -396,6 +410,7 @@ class MeshService : Service() {
     // the last one seen, game news (ChessNews, DuelNews) and new nodes become notifications as the page's settings
     // say (Alerts; its "chess" switch is the page's "Games").
     private var lastRx = -1
+    private var lastRev = ""
     private var lastSeen: Set<String>? = null
     private var chessGames: JSONArray? = null
     private var duelGames: JSONArray? = null
@@ -425,9 +440,17 @@ class MeshService : Service() {
         val rx = status.optInt("rx", -1)
         if (rx == lastRx) return false
         val first = lastRx < 0
+        // Other people's packets move the counter too; the messages (21 KB over Bluetooth) are read when they changed.
+        val rev = if (status.has("history_rev")) "${status.optInt("boot")}/${status.optLong("history_rev")}" else ""
+        if (!first && rev.isNotEmpty() && rev == lastRev) {
+            lastRx = rx
+            val alerts = Alerts(Prefs(this).alerts)
+            if (alerts.nodes) pollNodes(api, alerts) else knownNodes = null
+            return true
+        }
         val messages = api.request("GET", "/api/messages", null)
         if (messages.status != 200) return false
-        lastRx = rx
+        lastRx = rx; lastRev = rev
         val incoming = ArrayList<JSONObject>()
         val a = JSONArray(messages.body)
         for (i in 0 until a.length()) a.getJSONObject(i).takeIf { !it.optBoolean("outgoing") }?.let { incoming += it }
