@@ -14,7 +14,7 @@ enum:uint8_t {CmdAppStart=1,CmdSendText,CmdSendChannelText,CmdGetContacts,CmdGet
 enum:uint8_t {RespOk,RespErr,RespContactsStart,RespContact,RespContactsEnd,RespSelfInfo,RespSent,RespContactMsgOld,RespChannelMsgOld,RespTime,
  RespNoMore,RespExport,RespBattery,RespDeviceInfo,RespDisabled=15,RespContactMsg,RespChannelMsg,RespChannelInfo,RespCustomVars=21,
  RespTuning=23,RespStats,RespAutoAdd,RespDefaultScope=28};
-enum:uint8_t {PushAdvert=0x80,PushSendConfirmed=0x82,PushMsgWaiting=0x83,PushLoginOk=0x85,PushLoginFail,PushStatus,PushTrace=0x89,PushNewAdvert,PushTelemetry,PushBinary,PushDiscovery,PushControl};
+enum:uint8_t {PushAdvert=0x80,PushSendConfirmed=0x82,PushMsgWaiting=0x83,PushLoginOk=0x85,PushLoginFail,PushStatus,PushHeard=0x88,PushTrace,PushNewAdvert,PushTelemetry,PushBinary,PushDiscovery,PushControl};
 enum:uint8_t {TextPlain=0,TextCli=1,TextSigned=2};
 constexpr uint8_t RequestTelemetry=0x03; // REQ_TYPE_GET_TELEMETRY_DATA of the companion
 enum:uint8_t {ErrUnsupported=1,ErrNotFound,ErrTableFull,ErrBadState,ErrFileIo,ErrIllegalArg};
@@ -172,7 +172,8 @@ struct CompanionCore {
   if(!name[0]||!memcmp(key,none,16)){ // an empty slot: the channel leaves
    if(!index){err(ErrIllegalArg);return;}if(index>=r.channelCount){ok();return;}
    if(r.removeChannel(r.channelList[index].id))ok();else err(ErrBadState);return;}
-  if(index<r.channelCount&&!memcmp(r.channelList[index].secret,key,16)){ok();return;} // the same channel; its name stays
+  if(index<r.channelCount&&!memcmp(r.channelList[index].secret,key,16)){ // the same channel: a new name for one with its own key
+   auto& c=r.channelList[index];if(index&&strcmp(c.name,name)&&!channels::isHashtag(c)&&!r.renameChannel(c.id,String(name)))err(ErrIllegalArg);else ok();return;}
   if(r.channel(channels::idOf(key))){ok();return;}
   if(!index){err(ErrIllegalArg);return;} // Public stays the first
   if(index<r.channelCount&&!r.removeChannel(r.channelList[index].id)){err(ErrBadState);return;}
@@ -299,6 +300,12 @@ bool discovered(const ContactInfo& c,const uint8_t* inPath,uint8_t inLen,const u
 void keyEvent(uint8_t code,const uint8_t* key){auto& a=app();if(!a.link)return;a.start(code);a.put(key,32);a.send();}
 uint32_t confirm(uint32_t ack,uint64_t& destination){return app().confirm(ack,destination);}
 int scope(uint8_t key[16]){if(!appCore||!appCore->link)return 0;if(appCore->scope==2)memcpy(key,appCore->scopeKey,16);return appCore->scope;}
+// A copy of every packet heard (PUSH_CODE_LOG_RX_DATA): MeshCore apps count the repeats of their messages by it.
+// Only while half of the queue is free: replies share it, and a lost reply is worse than a lost copy.
+void heard(float snr,float rssi,const uint8_t* raw,int len){
+ if(!appCore||!appCore->link||len<=0||size_t(len)+3>companion::MaxFrame||appCore->outCount>=3)return;auto& a=*appCore;
+ a.start(PushHeard);a.u8(uint8_t(int8_t(snr*4)));a.u8(uint8_t(int8_t(rssi)));a.put(raw,len);a.send();
+}
 void control(const mesh::Packet* p){
  if(!appCore||!appCore->link||p->payload_len+4>companion::MaxFrame)return;auto& a=*appCore;
  a.start(PushControl);a.u8(uint8_t(int8_t(p->getSNR()*4)));a.u8(uint8_t(int8_t(meshRadio.lastRssi)));a.u8(p->path_len);a.put(p->payload,p->payload_len);a.send();

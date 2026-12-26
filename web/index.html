@@ -1171,12 +1171,13 @@ function renderChanInfo(){const c=chan(param),el=$('chanCard');if(!c){setHtml(el
  if(c.policy){const modes=[[3,L('По общим настройкам')],[0,L('Выключено')],[1,L('Все сообщения')],[2,L('Упоминания')]];h+=`<h3>${L`Уведомления платы`}</h3><div class="card" style="padding:4px 0">${[['led',L('Диод')],['wake',L('Включать экран')],['popup',L('Всплывающее окно')]].map(([k,n])=>`<div class="set"><span class="name">${n}</span><select data-chpolicy="${k}" data-channel="${c.id}">${modes.map(([v,n])=>`<option value="${v}"${c.policy[k]===v?' selected':''}>${n}</option>`).join('')}</select></div>`).join('')}</div>`;}
  if(c.region!==undefined){fillRegionNames();const def=chans?.region;
   h+=`<h3>${L`Регион`}</h3><div class="card pad"><p class="small muted" style="margin:0 0 8px">${L`Сообщения канала несут этот регион: репитеры с регионами пересылают их только в нём. Пусто — регион по умолчанию из настроек радио (${def?esc(def):L('нет')}), * — без региона.`}</p><div style="display:flex;gap:8px"><input id="chRegion" list="regionNames" value="${esc(c.region)}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${L('по умолчанию')}" style="flex:1;min-width:0"><button class="btn" data-chregion="1">${L`Сохранить`}</button></div></div>`}
+ if(c.kind==='private')h+=`<h3>${L`Название`}</h3><div class="card pad"><p class="small muted" style="margin:0 0 8px">${L`Новое название видно на этом устройстве; у других участников оно не меняется.`}</p><div style="display:flex;gap:8px"><input id="chTitle" value="${esc(c.name)}" maxlength="31" autocomplete="off" style="flex:1;min-width:0"><button class="btn" data-chname="1">${L`Сохранить`}</button></div></div>`;
  h+=c.link?`<h3>${L`QR-код и ссылка`}</h3><div class="card pad"><div class="qrbox">${qrSvg(c.link)}</div><p class="mono" style="margin:0 0 8px">${esc(c.link)}</p><button class="btn save" style="margin:0" data-copy="${esc(c.link)}">${L`Копировать ссылку`}</button><p class="small muted" style="margin:8px 0 0">${L`${c.kind==='private'?`<span class="warn">${L`Код и ссылка содержат ключ: показывайте их только участникам.`}</span> `:''}Отсканируйте код в MeshCore или в приложении MeshMesh, чтобы добавить канал.`}</p></div>`
   :`<h3>${L`Ключ`}</h3><div class="card pad small muted">${L`${ic('lock','warn')} Ключ закрытого канала показывается только через точку доступа устройства или в приложении: в домашней сети страница передаётся без шифрования.`}</div>`;
  if(!pub)h+=`<h3>${L`Пригласить контакт`}</h3><p class="small muted" style="margin:0 4px 6px">${L`Личное сообщение со ссылкой канала${c.kind==='private'?L(' и его ключом'):''}; в MeshMesh у него будет кнопка «Вступить».`}</p><div class="list">${contacts.length?contacts.map(p=>`<div class="row">${avatar(p.id,p.name,p.type)}<span class="main"><b>${esc(p.name)}</b><small>${pathText(p)}</small></span><button class="btn" data-chinv="${p.id}">${L`Пригласить`}</button></div>`).join(''):`<p class="small faint" style="margin:4px">${L`Контакты появятся после объявлений узлов`}</p>`}</div>
   <div class="btns" style="margin-top:14px"><button class="btn danger${stage?' armed':''}" data-chdel="1">${[L('Удалить канал'),L('Удалить? История останется'),L`Точно удалить «${esc(c.name)}»`][stage]}</button></div>`;
- const typing=document.activeElement?.id==='chRegion'?document.activeElement.value:null;
- setHtml(el,h);if(typing!==null&&document.activeElement?.id!=='chRegion'){const i=$('chRegion');if(i){i.value=typing;i.focus()}}}
+ const field=document.activeElement,typing=['chRegion','chTitle'].includes(field?.id)?[field.id,field.value]:null;
+ setHtml(el,h);if(typing&&document.activeElement?.id!==typing[0]){const i=$(typing[0]);if(i){i.value=typing[1];i.focus()}}}
 async function copyText(t,done=L('Ссылка скопирована')){try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}notify(done,'ok')}
 async function chanClick(d){
  if(d.chtab){chTab=d.chtab;renderAddCh();return}
@@ -1185,6 +1186,7 @@ async function chanClick(d){
  if(d.copy){copyText(d.copy);return}
  const c=chan(param);if(!c)return;
  if(d.chregion){try{await chanDo({action:'region',channel:c.id,region:$('chRegion').value.trim()});notify(L('Регион канала сохранён'),'ok');await loadChans();renderChanInfo()}catch(e){notify(/^ERR region/.test(e.message)?L`${REGION_RULE}; * — без региона`:chanError(e),'bad')}return}
+ if(d.chname){try{await chanDo({action:'rename',channel:c.id,name:$('chTitle').value.trim()});notify(L('Канал переименован'),'ok');await loadChans();renderChanInfo()}catch(e){notify(/^ERR channel action/.test(e.message)?L('Обновите прошивку устройства'):chanError(e),'bad')}return}
  if(d.chinv){try{await chanDo({action:'invite',channel:c.id,to:d.chinv});notify(L`Приглашение отправлено: ${nodeName(d.chinv)}`,'ok');await refresh()}catch(e){notify(chanError(e),'bad')}return}
  const s=deleteArmed===c.id+1?1:deleteArmed===c.id+2?2:0;
  if(s<2){const a=deleteArmed=c.id+(s+1);notify(s?L('Нажмите ещё раз, чтобы удалить канал'):L('Удаление канала: подтвердите ещё дважды'),'warn');setTimeout(()=>{if(deleteArmed===a){deleteArmed='';render()}},5000);renderChanInfo();return}
@@ -2459,9 +2461,9 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{const t=e
 if(typeof window!=='undefined'&&window.addEventListener){
  window.addEventListener('hashchange',show);
  $('back').onclick=()=>go(parent());
- document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-cmd],[data-node],[data-toggle],[data-sig],[data-area],[data-csi],[data-sq],[data-chess],[data-invite],[data-chesscolor],[data-chessview],[data-chessrated],[data-tour],[data-ledger],[data-arch],[data-promo],[data-chtab],[data-chjoin],[data-join],[data-chinv],[data-chregion],[data-chdel],[data-copy],[data-msg]');if(!t)return;const d=t.dataset;
+ document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-cmd],[data-node],[data-toggle],[data-sig],[data-area],[data-csi],[data-sq],[data-chess],[data-invite],[data-chesscolor],[data-chessview],[data-chessrated],[data-tour],[data-ledger],[data-arch],[data-promo],[data-chtab],[data-chjoin],[data-join],[data-chinv],[data-chregion],[data-chname],[data-chdel],[data-copy],[data-msg]');if(!t)return;const d=t.dataset;
   if(d.msg){go('msg/'+encodeURIComponent(d.msg));return}
-  if(d.chtab||d.chjoin||d.join||d.chinv||d.chdel||d.copy||d.chregion){chanClick(d);return}
+  if(d.chtab||d.chjoin||d.join||d.chinv||d.chdel||d.copy||d.chregion||d.chname){chanClick(d);return}
   if(d.sq!==undefined||d.chess||d.invite||d.chesscolor!==undefined||d.chessview||d.chessrated!==undefined||d.tour!==undefined||d.ledger||d.arch||d.promo){chessClick(d);return}
   if(d.go)go(d.go);else if(d.cmd)run(d.cmd,{hello:L('Узел объявлен'),position:L('Позиция передана'),selftest:L('Проверка шифрования пройдена')}[d.cmd]);else if(d.node)nodeAction(d.node);else if(d.toggle)toggle(d.toggle);else if(d.area)selectArea(d.area);
   else if(d.sig){const x=radarData?.targets[+d.sig];if(x){scopeManual=true;scopeRef={ref:x.ref,kind:x.kind};renderScope()}}

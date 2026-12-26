@@ -140,6 +140,8 @@ String channelCommand(JsonObjectConst v){
   }
   if(action=="policy"){uint64_t c;if(!id(v["channel"],c))return "ERR channel ID";return channelPolicy::set(c,v);}
   if(action=="remove"){uint64_t c;if(!id(v["channel"],c))return "ERR channel ID";if(c==meshmesh::Broadcast)return "ERR public: Public stays";if(!meshRadio.channel(c))return "ERR unknown channel";if(meshRadio.sending(c))return "ERR busy: a message to this channel is being sent";return meshRadio.removeChannel(c)?"OK channel removed":"ERR storage: channel list not saved";}
+  if(action=="rename"){uint64_t c;if(!id(v["channel"],c)||!meshRadio.channel(c))return "ERR unknown channel";if(c==meshmesh::Broadcast||channels::isHashtag(*meshRadio.channel(c)))return "ERR fixed: Public and hashtag channels keep their names";
+    String name=v["name"]|"";name.trim();if(!channels::validName(name))return "ERR name: 1-31 bytes of UTF-8";return meshRadio.renameChannel(c,name)?"OK channel renamed":"ERR storage: channel list not saved";}
   if(action=="invite"){uint64_t c,to;if(!id(v["channel"],c)||!meshRadio.channel(c))return "ERR unknown channel";if(!id(v["to"],to)||channels::isChannel(to))return "ERR node ID";
     if(channels::link(*meshRadio.channel(c),true).length()>meshRadio.messageLimit(to))return "ERR long: the channel name is too long for an invitation";
     return meshRadio.sendInvite(to,c)?"OK invitation queued":"ERR send: contact unknown, queue full or radio offline";}
@@ -148,7 +150,7 @@ String channelCommand(JsonObjectConst v){
   if(action=="region"){uint64_t c;if(!id(v["channel"],c)||!meshRadio.channel(c))return "ERR unknown channel";
     return meshRadio.setChannelRegion(c,v["region"]|"")?"OK channel region saved":"ERR region: letters, digits and '-', up to 30 bytes; \"\" default, \"*\" none";}
   if(action=="regions"){if(config.role!=RoleNormal)return "ERR mode: the region search needs the normal mode";return regions::find()?"OK region search started":"ERR radio: the region search needs a working radio";}
-  return "ERR channel action add|remove|invite|probe|policy|region|regions";
+  return "ERR channel action add|remove|rename|invite|probe|policy|region|regions";
 }
 namespace {
 // How applySettings treats a change of the shared radio parameters: an ordinary change remembers the profile

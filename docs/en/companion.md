@@ -63,6 +63,11 @@ Protocol version 10 (`examples/companion_radio` of MeshCore companion-v1.17.1), 
   zero-hop control packets (`CMD_SEND_CONTROL_DATA` 55, answers as `PUSH_CODE_CONTROL_DATA` 0x8E) for the app's
   region search.
 
+- Since 0.35.1, a copy of every received packet (`PUSH_CODE_LOG_RX_DATA` 0x88: SNR, RSSI, the packet's bytes), as in
+  stock firmware. MeshCore apps count the heard repeats of their messages by these frames; before, they always reported
+  that no repeat was heard. When the queue of replies to the app is half full, the copy is skipped: replies matter more.
+- Since 0.35.1 a MeshCore app can rename a private channel (before, the old name stayed).
+
 The clock. A repeater or room drops a request whose time is not newer than the client's previous one
 (replay protection). The official apps set the board's clock when they connect; if the clock is not set
 and the app has already sent a message with its own time, the board's next requests are refused until

@@ -42,6 +42,7 @@ void cliMessage(const ContactInfo& from,const mesh::Packet* packet,uint32_t stam
 void roomPost(const ContactInfo& room,const mesh::Packet* packet,uint32_t stamp,const uint8_t* author,const char* text);
 void response(const ContactInfo& c,const uint8_t* data,uint8_t len); // a server's answer to a login or request
 void traced(const mesh::Packet* packet,uint32_t tag,uint32_t auth,uint8_t flags,const uint8_t* snrs,const uint8_t* hashes,uint8_t pathLen);
+void heard(float snr,float rssi,const uint8_t* raw,int len); // every received packet, as it came
 }
 // The screen's and web page's sessions with repeaters and rooms (src/Remote.inc): true when the answer was theirs.
 namespace remote {
@@ -255,6 +256,7 @@ class MeshCoreBackend:public BaseChatMesh {
   // Channel sender names are unverified; never turn them into keyed contacts.
   if(receiveMessage(source,dest,stamp,name.c_str(),split?split+2:text,packet,packet->isRouteFlood()?packet->getPathHashCount():255))appLink::channelMessage(owner.channelIndex(dest),packet,stamp,text);
  }
+ void logRxRaw(float snr,float rssi,const uint8_t raw[],int len) override{appLink::heard(snr,rssi,raw,len);}
  uint8_t onContactRequest(const ContactInfo&,uint32_t,const uint8_t*,uint8_t,uint8_t*) override{return 0;}
  void onContactResponse(const ContactInfo& c,const uint8_t* data,uint8_t len) override{if(!regions::onResponse(c,data,len)&&!remote::onResponse(c,data,len))appLink::response(c,data,len);}
  void onControlDataRecv(mesh::Packet* p) override{if(!netfind::onControl(p)&&!regions::onControl(p))appLink::control(p);} // zero-hop node discovery
@@ -707,6 +709,13 @@ MeshRadio::ChannelResult MeshRadio::createChannel(const String& name,uint64_t* i
  if(!channels::validName(name))return ChannelBadName;uint8_t key[16];
  do esp_fill_random(key,16);while(channels::isPublic(key));
  ChannelResult r=addChannel(name,key,id);memset(key,0,16);return r;
+}
+// The name is this node's own label. A hashtag channel keeps its name: the key comes from it.
+bool MeshRadio::renameChannel(uint64_t id,const String& name){
+ int i=channelIndex(id);if(i<=0||!channels::validName(name)||channels::isHashtag(channelList[i]))return false;
+ channels::Channel old=channelList[i];strlcpy(channelList[i].name,name.c_str(),sizeof(channelList[i].name));
+ if(!saveChannels()){channelList[i]=old;return false;}
+ if(core)core->syncChannels();event="Channel renamed: "+name;dirty=true;return true;
 }
 bool MeshRadio::removeChannel(uint64_t id){
  int i=channelIndex(id);if(i<=0||!core||sending(id))return false;

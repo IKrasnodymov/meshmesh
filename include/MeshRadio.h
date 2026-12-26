@@ -86,6 +86,7 @@ class MeshRadio {
   ChannelResult joinHashtag(const String& raw,uint64_t* id=nullptr);
   ChannelResult joinLink(const String& text,uint64_t* id=nullptr); // a meshcore://channel/add link, also inside a message
   ChannelResult createChannel(const String& name,uint64_t* id=nullptr); // a new random key
+  bool renameChannel(uint64_t id,const String& name); // not Public, not a hashtag; saved
   bool removeChannel(uint64_t id); // never Public; not while a message to it waits
   bool sending(uint64_t id) const; // a message to it waits to be sent
   const channels::Channel* channel(uint64_t id) const;

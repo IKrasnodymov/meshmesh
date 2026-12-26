@@ -566,6 +566,18 @@ class Handler(BaseHTTPRequestHandler):
             reply = netfind_command(body['command'])
         elif url.path == '/api/command' and isinstance(body, dict) and str(body.get('command', '')).startswith('duel'):
             reply = duel_command(body['command'])
+        elif url.path == '/api/channels' and isinstance(body, dict) and body.get('action') == 'rename':
+            c = next((c for c in CHANNELS['channels'] if c['id'] == body.get('channel')), None)
+            name = str(body.get('name', '')).strip()
+            if not c:
+                reply = 'ERR unknown channel'
+            elif c['kind'] != 'private':
+                reply = 'ERR fixed: Public and hashtag channels keep their names'
+            elif not 0 < len(name.encode()) <= 31:
+                reply = 'ERR name: 1-31 bytes of UTF-8'
+            else:
+                c['name'] = name
+                reply = 'OK channel renamed'
         elif url.path == '/api/command' and isinstance(body, dict):
             reply = backup_command(str(body.get('command', '')))
         self.send(400 if reply.startswith('ERR') else 200, reply, 'text/plain')

@@ -60,17 +60,22 @@ a message (151 bytes) URL-encoded; then its letters go as they are, without `%D0
 - **Heltec, GAT562 and other OLED boards.** Messages name their channel (`Marat #kazan`); the “OK”/“Got it”
   replies and the GAT562 on-screen keyboard write to the same channel.
 - **Web page and app.** Chat list with the channels, “+ Channel”, channel card with the QR code,
-  invitations, removal.
+  invitations, the name of a private channel (since 0.35.1), removal.
 - **USB and BLE.** `channels` lists them (with keys); `channel do {JSON}`:
   `{"action":"add","hashtag":"test"}`, `{"action":"add","link":"meshcore://..."}`,
   `{"action":"add","name":"Friends","key":"<32 hex>"}`, `{"action":"add","create":"Friends"}`,
-  `{"action":"remove","channel":"<ID>"}`, `{"action":"invite","channel":"<ID>","to":"<node>"}`,
+  `{"action":"remove","channel":"<ID>"}`, `{"action":"rename","channel":"<ID>","name":"Family"}`,
+  `{"action":"invite","channel":"<ID>","to":"<node>"}`,
   `{"action":"probe","hashtag":"ru"}`. Sending: `send <channel ID> text`. HTTP has the same actions:
   `GET/POST /api/channels`.
 
 A channel's ID in the history is `FF` followed by the first 7 bytes of SHA-256 of its key (Public: `ALL`).
 A channel that was left disappears from the list; its messages stay in the history and come back when it
 is joined again. Public cannot be removed.
+
+The name of a private channel is a label on your own device: renaming keeps the key, the history and the channel's settings
+and is not seen by the other members; only new invitations carry the new name. A MeshCore app can rename such a channel too.
+A hashtag channel cannot be renamed, because its key comes from the name: that would be another channel.
 
 ## Repeat and "Send again" (0.35.0)
 

@@ -16,7 +16,7 @@ from device import connect, command
 CMD_APP_START, CMD_SEND_TXT, CMD_GET_CONTACTS, CMD_SEND_ADVERT, CMD_SYNC_NEXT, CMD_DEVICE_QUERY = 1, 2, 4, 7, 10, 22
 RESP_OK, RESP_ERR, RESP_CONTACTS_START, RESP_CONTACT, RESP_CONTACTS_END, RESP_SELF_INFO, RESP_SENT = 0, 1, 2, 3, 4, 5, 6
 RESP_NO_MORE, RESP_DEVICE_INFO, RESP_CONTACT_MSG, RESP_CHANNEL_MSG = 10, 13, 16, 17
-PUSH_ADVERT, PUSH_SEND_CONFIRMED, PUSH_MSG_WAITING, PUSH_NEW_ADVERT = 0x80, 0x82, 0x83, 0x8A
+PUSH_ADVERT, PUSH_SEND_CONFIRMED, PUSH_MSG_WAITING, PUSH_HEARD, PUSH_NEW_ADVERT = 0x80, 0x82, 0x83, 0x88, 0x8A
 
 class App:
     def __init__(self, port):
@@ -112,6 +112,8 @@ def main():
     command(peer, f'send ALL {chan}')
     app.push(PUSH_MSG_WAITING, args.timeout); got = app.sync()
     ok['channel_received'] = any(g[0] == RESP_CHANNEL_MSG and g[4] == 0 and g[11:].decode('utf-8', 'replace').endswith(chan) for g in got)
+    # The packets themselves reach the app too (0x88: SNR, RSSI, raw bytes): apps count the repeats by them.
+    ok['heard_packets'] = any(f[0] == PUSH_HEARD and len(f) > 5 and f[2] >= 0x80 for f in app.pushes)
     # Text commands work again on the app's port.
     app.s.close(); s = connect(args.port); st = json.loads(command(s, 'status'))
     ok['text_after_frames'] = st['node'] == my_id; result['app_rx_tx'] = [st['rx'], st['tx']]
