@@ -9,11 +9,11 @@ namespace {
 enum:uint8_t {CmdAppStart=1,CmdSendText,CmdSendChannelText,CmdGetContacts,CmdGetTime,CmdSetTime,CmdSendAdvert,CmdSetName,CmdAddContact,
  CmdSyncNext,CmdSetRadio,CmdSetPower,CmdResetPath,CmdSetPosition,CmdRemoveContact,CmdShareContact,CmdExportContact,CmdImportContact,CmdReboot,
  CmdBattery,CmdSetTuning,CmdDeviceQuery,CmdExportKey,CmdImportKey,CmdSendRaw,CmdLogin,CmdStatusReq,CmdHasConnection,CmdLogout,CmdContactByKey,
- CmdGetChannel,CmdSetChannel,CmdSignStart,CmdSignData,CmdSignFinish,CmdTrace,CmdTelemetryReq=39,CmdCustomVars,CmdGetTuning=43,CmdBinaryReq=50,CmdPathDiscovery=52,CmdSetScope=54,CmdControlData,CmdStats,CmdAnonReq,CmdSetAutoAdd=58,CmdGetAutoAdd=59,CmdSetPathHashMode=61,
+ CmdGetChannel,CmdSetChannel,CmdSignStart,CmdSignData,CmdSignFinish,CmdTrace,CmdTelemetryReq=39,CmdCustomVars,CmdGetAdvertPath=42,CmdGetTuning,CmdBinaryReq=50,CmdPathDiscovery=52,CmdSetScope=54,CmdControlData,CmdStats,CmdAnonReq,CmdSetAutoAdd=58,CmdGetAutoAdd=59,CmdSetPathHashMode=61,
  CmdSetDefaultScope=63,CmdGetDefaultScope};
 enum:uint8_t {RespOk,RespErr,RespContactsStart,RespContact,RespContactsEnd,RespSelfInfo,RespSent,RespContactMsgOld,RespChannelMsgOld,RespTime,
  RespNoMore,RespExport,RespBattery,RespDeviceInfo,RespDisabled=15,RespContactMsg,RespChannelMsg,RespChannelInfo,RespCustomVars=21,
- RespTuning=23,RespStats,RespAutoAdd,RespDefaultScope=28};
+ RespAdvertPath,RespTuning,RespStats,RespAutoAdd,RespDefaultScope=28};
 enum:uint8_t {PushAdvert=0x80,PushSendConfirmed=0x82,PushMsgWaiting=0x83,PushLoginOk=0x85,PushLoginFail,PushStatus,PushHeard=0x88,PushTrace,PushNewAdvert,PushTelemetry,PushBinary,PushDiscovery,PushControl};
 enum:uint8_t {TextPlain=0,TextCli=1,TextSigned=2};
 constexpr uint8_t RequestTelemetry=0x03; // REQ_TYPE_GET_TELEMETRY_DATA of the companion
@@ -32,6 +32,17 @@ struct CompanionCore {
  uint32_t pendingLogin=0,pendingStatus=0,pendingTelemetry=0,pendingReq=0,pendingDiscovery=0;
  // The app's region for our floods while it is linked (CMD_SET_FLOOD_SCOPE_KEY): 0 - not set, 1 - none, 2 - scopeKey.
  uint8_t scope=0,scopeKey[16]={};
+ // The way the last advert of a node came here (as in the stock companion): 16 nodes, in RAM. Idea and first version: tzaugg, PR #7.
+ struct AdvertPath {uint8_t key[7]={};uint8_t length=0;uint32_t at=0;uint8_t path[MAX_PATH_SIZE]={};} advertPaths[16];
+ void keepPath(const ContactInfo& c,uint8_t length,const uint8_t* path){
+  if(!path||!mesh::Packet::isValidPathLen(length))return;AdvertPath* slot=advertPaths;
+  for(auto& a:advertPaths){if(a.at&&!memcmp(a.key,c.id.pub_key,7)){slot=&a;break;}if(a.at<slot->at)slot=&a;}
+  memcpy(slot->key,c.id.pub_key,7);slot->at=max<uint32_t>(1,coreRtc.getCurrentTime());slot->length=mesh::Packet::copyPath(slot->path,path,length);
+ }
+ void advertPath(const uint8_t* key){
+  for(auto& a:advertPaths)if(a.at&&!memcmp(a.key,key,7)){start(RespAdvertPath);u32(a.at);u8(a.length);n+=mesh::Packet::writePath(f+n,a.path,a.length);send();return;}
+  err(ErrNotFound);
+ }
  void clearPending(){pendingLogin=pendingStatus=pendingTelemetry=pendingReq=pendingDiscovery=0;}
  uint8_t f[companion::MaxFrame];size_t n=0;
  MeshCoreBackend* core() const{return meshRadio.core;}
@@ -257,6 +268,7 @@ struct CompanionCore {
    case CmdGetChannel:{if(len<2)break;uint8_t i=frame[1];if(i>=channels::Max){err(ErrNotFound);return;}
     start(RespChannelInfo);u8(i);if(i<r.channelCount){field(r.channelList[i].name,32);put(r.channelList[i].secret,16);}else{field("",32);uint8_t zero[16]={};put(zero,16);}send();return;}
    case CmdSetChannel:if(len<50)break;if(len>=66){err(ErrUnsupported);return;}setChannel(frame);return; // 256-bit keys: not in MeshCore either
+   case CmdGetAdvertPath:if(len<34)break;advertPath(frame+2);return;
    case CmdCustomVars:start(RespCustomVars);send();return;
    case CmdStats:if(len<2)break;stats(frame[1]);return;
    case CmdSetPathHashMode:{if(len<3||frame[1])break;if(frame[2]>=3){err(ErrIllegalArg);return;}StaticJsonDocument<32> j;j["path_hash"]=frame[2]+1;settingsReply(apply(j));return;}
@@ -288,8 +300,8 @@ static CompanionCore& app(){if(!appCore)appCore=new CompanionCore;return *appCor
 namespace appLink {
 void contactMessage(const ContactInfo& from,const mesh::Packet* packet,uint32_t stamp,const char* text){app().message(false,from.id.pub_key,0,packet,stamp,text);}
 void channelMessage(int index,const mesh::Packet* packet,uint32_t stamp,const char* text){if(index>=0)app().message(true,nullptr,index,packet,stamp,text);}
-void advert(const ContactInfo& c,bool added){
- auto& a=app();if(!a.link)return;
+void advert(const ContactInfo& c,bool added,uint8_t pathLen,const uint8_t* path){
+ auto& a=app();a.keepPath(c,pathLen,path);if(!a.link)return;
  if(added)a.contactFrame(PushNewAdvert,c);else{a.start(PushAdvert);a.put(c.id.pub_key,32);}a.send();
 }
 void cliMessage(const ContactInfo& from,const mesh::Packet* packet,uint32_t stamp,const char* text){app().message(false,from.id.pub_key,0,packet,stamp,text,TextCli);}

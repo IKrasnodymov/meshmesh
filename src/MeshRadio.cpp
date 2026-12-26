@@ -36,7 +36,7 @@ MeshRadio meshRadio;
 namespace appLink {
 void contactMessage(const ContactInfo& from,const mesh::Packet* packet,uint32_t stamp,const char* text);
 void channelMessage(int index,const mesh::Packet* packet,uint32_t stamp,const char* text);
-void advert(const ContactInfo& c,bool added);
+void advert(const ContactInfo& c,bool added,uint8_t pathLen,const uint8_t* path);
 void keyEvent(uint8_t code,const uint8_t* key); // path updated, contact deleted
 void cliMessage(const ContactInfo& from,const mesh::Packet* packet,uint32_t stamp,const char* text);
 void roomPost(const ContactInfo& room,const mesh::Packet* packet,uint32_t stamp,const uint8_t* author,const char* text);
@@ -206,10 +206,10 @@ class MeshCoreBackend:public BaseChatMesh {
   ContactInfo c={};c.id=mesh::Identity(key);copyUtf8(c.name,name,sizeof(c.name));c.type=type;c.out_path_len=OUT_PATH_UNKNOWN;c.lastmod=uint32_t(time(nullptr));c.gps_lat=lat;c.gps_lon=lon;
   if(!addContact(c))return false;updateContact(c,false);contactsDue=millis()+2000;return true;}
  protected:
- void onDiscoveredContact(ContactInfo& c,bool added,uint8_t pathLen,const uint8_t*) override{
+ void onDiscoveredContact(ContactInfo& c,bool added,uint8_t pathLen,const uint8_t* path) override{
   // MeshCore also calls this for temporary adverts rejected by filters or a full table.
   if(added&&lookupContactByPubKey(c.id.pub_key,32)!=&c)return;
-  updateContact(c,true,pathLen&63);contactsDue=millis()+2000;appLink::advert(c,added);}
+  updateContact(c,true,pathLen&63);contactsDue=millis()+2000;appLink::advert(c,added,pathLen,path);}
  ContactInfo* processAck(const uint8_t* data) override{
   uint32_t ack;memcpy(&ack,data,4);uint64_t appTo=0;uint32_t appId=appLink::confirm(ack,appTo);
   for(auto& wait:owner.pending)if(wait.active&&wait.started)for(unsigned i=0;i<wait.attempts;i++)if(wait.ack[i]==ack){

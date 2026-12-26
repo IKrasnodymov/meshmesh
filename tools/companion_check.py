@@ -88,6 +88,11 @@ def main():
         app.push(PUSH_NEW_ADVERT, args.timeout, lambda f: f[1:33] == peer_key) or app.push(PUSH_ADVERT, 1, lambda f: f[1:33] == peer_key)
     contacts = app.contacts(); ok['peer_contact'] = peer_key in contacts
     if not ok['peer_contact']: print(json.dumps(result, ensure_ascii=False, indent=1)); return 1
+    # The path of the peer's last advert (command 42): the time, the path length byte and the hashes.
+    f = app.call(bytes([42, 0]) + peer_key)
+    if f[0] == RESP_ERR:  # none since the start of the board
+        command(peer, 'hello'); app.push(PUSH_ADVERT, args.timeout, lambda x: x[1:33] == peer_key); f = app.call(bytes([42, 0]) + peer_key)
+    ok['advert_path'] = f[0] == 22 and len(f) == 6 + (f[5] & 63) * ((f[5] >> 6) + 1)
     # A direct message from the app: RESP_SENT with the expected ACK, then PUSH_SEND_CONFIRMED with it.
     text = f'companion check {int(time.time())}'
     f = app.call(bytes([CMD_SEND_TXT, 0, 0]) + struct.pack('<I', int(time.time())) + peer_key[:6] + text.encode())
