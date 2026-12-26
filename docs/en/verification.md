@@ -1,5 +1,13 @@
 # MeshMesh verification
 
+> **0.36.0: the path of a node's last advert for MeshCore apps** (26 December 2026). On companion command 42 the board answers when, and through which
+> repeaters, it heard the last advert of a node (`docs/en/companion.md`; the idea and request are PR #7). The last 16 nodes are kept until a restart.
+> **Checked** with the third-party `meshcore` Python library over USB: on the T114 "not found" before an advert and a path without repeaters after an advert of the M9 nearby;
+> an advert of an outside node reached the T114 through one repeater and the M9 through two, and the path each board returned matched the first copy of the packet on air.
+> The time of an app's messages is still kept (6 of 6). `tools/mesh_sim` passed; M9, V4, T114, GAT562 and T-LoRa V2.1 were built; the Chinese T114 image is 705032 of 712704 bytes.
+> The M9 and T114 run 0.36.0, the V4 and GAT562 0.35.2. **Not checked:** how the MeshCore phone app shows the path; the new `advert_path` check
+> in `tools/companion_check.py` was not run because it posts to Public.
+
 > **0.35.2: the repeat counter of the MeshCore app** (26 December 2026). With 0.35.1 the app on a phone showed repeats for only 3 of 8 messages of the T114,
 > although the board heard them for all: a channel message of the app went out with the board's time instead of the app's, and the app did not know its own packet.
 > **Checked** on the M9 (`9b04ca2`): over USB the time was kept in the copies of 6 of 6 messages (0 of 6 in 0.35.1); the MeshCore app 1.52.0
