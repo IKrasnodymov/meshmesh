@@ -63,6 +63,15 @@ def m9_page(code):
             time.sleep(.2)
 
 
+# The checks that walk the M9 home screen count its tiles in this order; the user's order returns after them.
+CHECK_APPS = 'chats map nodes nav connect radar health settings solitaire chess pet dice quick people wardrive -checkers -sea'
+
+
+def m9_apps(order):
+    with connect(M9) as device:
+        expect_ok(device, 'set ' + json.dumps({'apps': order}))
+
+
 def ready(port, board):
     deadline = time.monotonic() + 20
     while True:
@@ -147,6 +156,7 @@ def main():
         receipt['completed'].append(name)
         save(receipt)
 
+    user_apps = None
     try:
         if 'flash-m9' not in receipt['completed']:
             # The user's settings before installation: persistence_check.py compares with them.
@@ -174,6 +184,8 @@ def main():
         interfaces(M9, wifi=True, ble=True)
         interfaces(HELTEC, wifi=False, ble=True)
         run('radio', 'tools/radio_check.py', '--heltec', HELTEC)
+        user_apps = json.loads((ROOT / 'artifacts/m9-config-before-finish.json').read_text())['apps']
+        m9_apps(CHECK_APPS)
         run('chess', 'tools/chess_check.py', '--heltec', HELTEC)
         run('m9-ui', 'tools/ui_check.py')
         m9_page(133)  # MAP: include map rendering in concurrent radio/USB load.
@@ -197,6 +209,7 @@ def main():
             for key in [182, 183, 13]:  # Home grid: Connect; leaves credentials visible.
                 expect_ok(device, f'uikey {key}')
                 time.sleep(.2)
+        m9_apps(user_apps)
         run('release', 'tools/release_check.py')
         receipt['status'] = 'passed'
         receipt.pop('active_step', None)
@@ -206,6 +219,8 @@ def main():
         receipt['status'] = 'failed'
         receipt['error_type'] = type(error).__name__
         save(receipt)
+        if user_apps:
+            m9_apps(user_apps)
         print('STOP: failed at ' + receipt['active_step'] + '; see its logs/finish-*.log', file=sys.stderr)
         raise
 

@@ -294,6 +294,14 @@ extern "C" esp_err_t __wrap_esp_bt_controller_init(esp_bt_controller_config_t* c
 #endif
   return __real_esp_bt_controller_init(cfg);
 }
+// The SDK gives its "ipc0/1" tasks 1 KB of stack. A flash access by one core parks the other in such a task, and an
+// interrupt waiting there (USB commands while Bluetooth starts and reads its bonds) overflowed it: the board restarted
+// in about 2 % of the starts with a program talking to it. The size is fixed in the prebuilt library, so it is raised here.
+extern "C" BaseType_t __real_xTaskCreatePinnedToCore(TaskFunction_t,const char*,const uint32_t,void* const,UBaseType_t,TaskHandle_t* const,const BaseType_t);
+extern "C" BaseType_t __wrap_xTaskCreatePinnedToCore(TaskFunction_t code,const char* const name,const uint32_t stack,void* const arg,UBaseType_t priority,TaskHandle_t* const task,const BaseType_t core){
+  bool ipc=name&&name[0]=='i'&&name[1]=='p'&&name[2]=='c';
+  return __real_xTaskCreatePinnedToCore(code,name,ipc&&stack<2048?2048:stack,arg,priority,task,core);
+}
 void powerWake(){inputAt=millis();clock(Fast);}
 // Looks at the controller once per loop pass: a share of the time, not a measured current.
 uint16_t bleLooks=0,bleAsleep=0;uint8_t bleShare=0;

@@ -17,6 +17,9 @@
 > chats; a relay now repeats a packet at a random moment, as stock MeshCore does, not at one of five: the recipient's ACK (200 ms) used to
 > meet the second of them (183 ms). In `tools/mesh_sim` (scenario `beside`) the old code lost up to half of the ACKs beside a relay, the new
 > one none in 12 runs.
+> A restart of the ESP32 during start-up was found and fixed (by the V4's crash trace, the stack of the SDK's `ipc1` task overflowed; 1012 of its
+> 1024 bytes were in use even without a crash): 2–3 % of the starts when a program sends USB commands in the first seconds with Bluetooth
+> on. The stack is raised to 2 KB at link time (`src/Power.cpp`); 95 starts after that passed, with 1036 bytes free.
 > **Checked on hardware** (M9, Heltec V4, T114, an NX729J phone, 26 December; the full `finish_on_hardware.py` run was not done):
 > USB, the 1200-baud touch and an update of the T114 without the extra USB classes, with history, contacts and key kept; M9 ↔ T114
 > 6 of 6 direct messages with ACK; after the history change T114 → M9 6 of 6 at the first attempt (a 1–2 s write used to lose
