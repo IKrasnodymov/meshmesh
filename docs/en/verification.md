@@ -1,13 +1,20 @@
 # MeshMesh verification
 
+> **0.35.2: the repeat counter of the MeshCore app** (26 December 2026). With 0.35.1 the app on a phone showed repeats for only 3 of 8 messages of the T114,
+> although the board heard them for all: a channel message of the app went out with the board's time instead of the app's, and the app did not know its own packet.
+> **Checked** on the M9 (`9b04ca2`): over USB the time was kept in the copies of 6 of 6 messages (0 of 6 in 0.35.1); the MeshCore app 1.52.0
+> on an NX729J phone over Bluetooth showed repeats for 9 of 9. After two failed connections the app counted every copy twice;
+> once restarted, its number matched the board's (5, 5, 6). An old pairing, made before the MeshCore service existed, gave "Failed to find BLE Service"; "Forget"
+> in the phone's Bluetooth settings helped. `tools/mesh_sim` passed. The V4 and the GAT562 run 0.35.2, the T114 is still on 0.35.1; the new checks of
+> `tools/companion_check.py` were not run on a pair of boards (no second board in the normal mode on USB).
+
 > **0.35.1 / Android 0.24.1: repeats in MeshCore apps, the name of a private channel** (26 December 2026). The board did not send the app
 > copies of received packets (`PUSH_CODE_LOG_RX_DATA` 0x88), so MeshCore apps always said that no repeat was heard (issue #10).
 > A private channel can be renamed on the page, in the MeshMesh app, with `channel do` and from a MeshCore app (`docs/en/channels.md`).
 > **Checked:** the T114 and the M9 over USB with the third-party `meshcore` library for Python, a Heltec V4 as a repeater: 6 messages each to a private
 > channel, for all of them the library got copies of the repeats (from the V4 and other repeaters on air); the contact list (24 and 41) was complete every time;
 > renaming by command and over companion, refusal for Public and an empty name, the temporary channel removed. The page in Chromium with
-> `tools/web_demo.py`: renaming, the error, the typed text kept. `tools/mesh_sim`, 12 scenarios. **Not checked:** the MeshCore app itself on a
-> phone and repeats over Bluetooth. All three boards run 0.35.1 (`0ab300d`) with their roles, links and history kept; the full run was not repeated.
+> `tools/web_demo.py`: renaming, the error, the typed text kept. `tools/mesh_sim`, 12 scenarios. All three boards run 0.35.1 (`0ab300d`) with their roles, links and history kept; the full run was not repeated.
 > The GAT562 was updated from 0.26.0 to 0.35.1 over USB (`72a0ce6`): key, history and repeater role kept, the games moved into a folder once; the V4 and the
 > GAT562 as repeaters passed on 8 of 8 unscoped messages of the M9, the GAT562 waited for a free channel 13 times. Neither passed on the M9's messages with its
 > region until that region was set on them (`docs/en/regions.md`); after `region put` and a restart both passed on 8 of 8.

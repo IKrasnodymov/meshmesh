@@ -14,6 +14,9 @@ manufacturer data (company ID 0xFFFF, "no company") and connects to its own serv
 answers as before. The MeshMesh app before 0.9.0 looks for the `7a9e0001-…` service in the advert and does
 not find a board with the new firmware: it has to be updated. One phone connects at a time.
 
+If the MeshCore app says "Failed to find BLE Service", the phone remembers an old pairing: forget the board in the phone's Bluetooth
+settings and connect again.
+
 Pairing is protected by the same PIN shown on the screen. The `MeshCore-…` name is shown in "Connections"
 on the screen and on the web page. The radar counts Bluetooth devices named `MeshCore-` and `MeshMesh ` as
 mesh nodes.
