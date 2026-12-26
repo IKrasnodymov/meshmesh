@@ -14,6 +14,22 @@ class Prefs(context: Context) {
         get() = p.getString("last", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         set(value) { p.edit().putString("last", value?.toString()).apply() }
 
+    /** The Bluetooth link is wanted until the user ends it: after a loss, a phone restart or an app update (MeshService.resume). */
+    var stay: Boolean
+        get() = p.getBoolean("stay", false)
+        set(value) { p.edit().putBoolean("stay", value).apply() }
+
+    /** Conversations read in a notification, with the time of the last message, until the page takes them (MeshNative.takeReads). */
+    @Synchronized fun addRead(conversation: String, time: Long) {
+        val o = runCatching { JSONObject(p.getString("reads", null) ?: "{}") }.getOrDefault(JSONObject())
+        if (time > o.optLong(conversation)) p.edit().putString("reads", o.put(conversation, time).toString()).commit()
+    }
+    @Synchronized fun takeReads(): String {
+        val s = p.getString("reads", null) ?: return "{}"
+        p.edit().remove("reads").commit()
+        return s
+    }
+
     var address: String
         get() = p.getString("address", WifiJoin.DEVICE_ADDRESS)!!
         set(value) { p.edit().putString("address", value).apply() }

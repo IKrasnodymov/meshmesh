@@ -1,5 +1,13 @@
 # MeshMesh verification
 
+> **Android 0.25.0: background, notifications, the link coming back** (26 December 2026, `docs/en/android.md`). **Checked** with a separate copy on an NX729J phone and
+> the T114 over Bluetooth: the interval goes from 15 to 120 ms in the background; private messages of the M9 were notified in 6–9 s, three in a row in one
+> notification; a reply from the shade reached the M9 once, "Mark as read" cleared the page's counter, opening the chat removed the notification. The link came
+> back after a board restart (4 s), the phone's Bluetooth being off (6 s) and the board's Bluetooth being off (2 s). M9: connected in 2.5 s, the same 120 ms, notified in 7–8 s.
+> After the process is killed or the app updated this phone does not start it: its "Autostart" setting forbids that; in an Android 16 emulator the service came
+> back after a kill, an update and a reboot. **Not checked:** a reboot of the phone itself, battery use (not measured), waiting for the board for hours,
+> a pairing lost in the background.
+
 > **0.36.0: the path of a node's last advert for MeshCore apps** (26 December 2026). On companion command 42 the board answers when, and through which
 > repeaters, it heard the last advert of a node (`docs/en/companion.md`; the idea and request are PR #7). The last 16 nodes are kept until a restart.
 > **Checked** with the third-party `meshcore` Python library over USB: on the T114 "not found" before an advert and a path without repeaters after an advert of the M9 nearby;

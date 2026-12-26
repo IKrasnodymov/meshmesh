@@ -18,7 +18,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.UUID
@@ -81,7 +80,7 @@ class BleLink private constructor(private val context: Context, private val devi
         val g = device.connectGatt(context, wait, callback, BluetoothDevice.TRANSPORT_LE)
             ?: throw IOException(I18n.t("Bluetooth недоступен"))
         gatt = g
-        withTimeout(if (wait) WAIT_MS else 20_000L) { connected.await() }
+        withTimeoutOrNull(if (wait) WAIT_MS else 20_000L) { connected.await() } ?: throw IOException(I18n.t("Bluetooth: не удалось подключиться (код {0})", "timeout"))
         g.requestMtu(517)
         withTimeoutOrNull(5_000) { mtuDone.await() }
         g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
@@ -99,8 +98,10 @@ class BleLink private constructor(private val context: Context, private val devi
         rx = service.getCharacteristic(RX); tx = service.getCharacteristic(TX)
         if (rx == null || tx == null) throw IOException(I18n.t("Сервис MeshMesh неполный"))
         // A protected read starts pairing; Android shows the PIN entry. Retried until bonded.
+        // Nobody is there to type a PIN while the app waits for the board in the background.
+        if (wait && device.bondState != BluetoothDevice.BOND_BONDED) throw NotPaired()
         if (device.bondState != BluetoothDevice.BOND_BONDED) onStage(I18n.t("Сопряжение: введите PIN с экрана устройства"))
-        pair(onStage)
+        pair(wait, onStage)
         onStage(I18n.t("Подписка на ответы…"))
         g.setCharacteristicNotification(tx, true)
         val cccd = tx!!.getDescriptor(CCCD) ?: throw IOException(I18n.t("Нет дескриптора уведомлений"))
@@ -115,12 +116,12 @@ class BleLink private constructor(private val context: Context, private val devi
         discovered = CompletableDeferred()
         if (!open) throw NotConnected(-1)
         if (!g.discoverServices()) throw IOException(I18n.t("Bluetooth: поиск сервисов не начался"))
-        val status = withTimeout(15_000) { discovered.await() }
+        val status = withTimeoutOrNull(15_000) { discovered.await() } ?: throw NotConnected(-3)
         if (!open) throw NotConnected(status)
         if (status != BluetoothGatt.GATT_SUCCESS) throw IOException(I18n.t("Bluetooth: сервисы не найдены"))
     }
 
-    private suspend fun pair(onStage: (String) -> Unit) {
+    private suspend fun pair(wait: Boolean, onStage: (String) -> Unit) {
         val bonded = CompletableDeferred<Int>()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
@@ -144,6 +145,7 @@ class BleLink private constructor(private val context: Context, private val devi
                 if (System.currentTimeMillis() > deadline) throw IOException(I18n.t("Сопряжение не завершено: введите PIN с экрана устройства"))
                 if (wasBonded && device.bondState == BluetoothDevice.BOND_BONDED && !forgotten && (status == 5 || status == 15 || status == 137)) {
                     // The phone keeps a bond the board no longer has (the board's flash was replaced): pair again.
+                    if (wait) throw NotPaired()
                     forgotten = true
                     requested = false
                     onStage(I18n.t("Повторное сопряжение: введите PIN с экрана устройства"))
@@ -187,6 +189,15 @@ class BleLink private constructor(private val context: Context, private val devi
         if (status != BluetoothGatt.GATT_SUCCESS) throw IOException(I18n.t("Bluetooth: команда не записана (код {0})", status))
     }
 
+    /**
+     * In the background: a longer connection interval (about 100 ms instead of 11-15), so that the radios of the
+     * phone and of the board sleep between the polls. The page needs the short one: lists come in many packets.
+     */
+    fun relax(on: Boolean) {
+        val g = gatt ?: return
+        if (open) runCatching { g.requestConnectionPriority(if (on) BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER else BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
+    }
+
     override fun close() {
         if (!open) return
         open = false
@@ -195,6 +206,9 @@ class BleLink private constructor(private val context: Context, private val devi
 
     /** The link ended before the board's services were known: worth another try. */
     private class NotConnected(status: Int) : IOException(I18n.t("Bluetooth: не удалось подключиться (код {0})", status))
+
+    /** The board or the phone lost the pairing: only the user can repeat it. */
+    class NotPaired : IOException(I18n.t("Нужно сопряжение: откройте MeshMesh и подключитесь к плате"))
 
     companion object {
         private const val ATTEMPTS = 5

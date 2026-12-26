@@ -31,6 +31,8 @@ window.MeshHost={
   else renderPanel();
   void before},
  toast(text,tone){notify(text,tone||'accent')},
+ // Back on the screen: conversations read in notifications, then what changed meanwhile.
+ shown(){this.hidden=false;takeReads();if(H.inApp)refresh()},
  // A scanned QR code or a meshcore:// link: the page asks to join the channel once a board is connected.
  channelLink(text){text=String(text||'').trim();
   if(!/^meshcore:\/\/(?:channel|contact)\/add\?/i.test(text)){notify(L('Неверная ссылка MeshCore'),'warn');return}
@@ -129,13 +131,21 @@ panel.addEventListener('click',e=>{const t=e.target.closest('[data-htab],[data-h
   connect({kind:'wifi',ssid:address==='192.168.4.1'?H.sel:'',password,address});return}
  if(d.hgo==='tcp'){connect({kind:'tcp',host:$('hHost').value.trim(),port:+$('hPort').value||8771});return}});
 
+// In the background the service polls the board (MeshService): the page would ask the same once more, keep the
+// radios busy and mark the open chat's new messages as read with nobody looking.
+const pageRefresh=window.refresh;
+window.refresh=async function(){if(MeshHost.hidden)return;return pageRefresh()};
+function takeReads(){try{const r=JSON.parse(N.takeReads());let n=0;for(const id in r)if(r[id]>(readMarks[id]||0)){readMarks[id]=r[id];n++}if(n)store('read',readMarks)}catch{}}
+const pageMarkRead=window.markRead;
+window.markRead=function(id=recipient){pageMarkRead(id);if(!MeshHost.hidden)N.chatRead(id)};
+
 function openLink(){const l=H.link;H.link='';if(l&&window.openChannelLink)openChannelLink(l)}
 
 // Connected: the same steps as the page's own login.
 async function enterApp(){
  if(H.inApp)return;H.inApp=true;auth='MeshMesh app';
  try{config=await request('/api/config')}catch(e){H.inApp=false;auth='';N.disconnect();notify(L`Устройство не ответило: ${e.message}`,'bad');return}
- $('login').hidden=true;$('app').hidden=false;await refresh();clearInterval(timer);timer=setInterval(refresh,H.state.kind==='ble'?4000:3000);route='';show();
+ $('login').hidden=true;$('app').hidden=false;takeReads();await pageRefresh();clearInterval(timer);timer=setInterval(refresh,H.state.kind==='ble'?4000:3000);route='';show();
  const note=updatePending()&&!H.updNoted;if(note)H.updNoted=true;
  notify(L`Подключено: ${H.state.label||''}${note?'. '+UPD_NOTE:''}`,note?'accent':'ok');openLink()}
 function leaveApp(message,tone){

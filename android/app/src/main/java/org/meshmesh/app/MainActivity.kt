@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
             s.uiVisible = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
             s.onState = { json -> js("MeshHost.state($json)") }
             s.askUsb = { device -> usbAccess(device) }
+            s.resume() // Android ended the service while its Bluetooth link was wanted
             if (pageReady) js("MeshHost.state(${s.stateJson()})")
             pendingIntent?.let { pendingIntent = null; handleIntent(it) }
         }
@@ -216,7 +217,7 @@ class MainActivity : ComponentActivity() {
         return WebResourceResponse("text/html", "utf-8", ByteArrayInputStream(html.toByteArray()))
     }
 
-    override fun onResume() { super.onResume(); service?.uiVisible = true; js("(MeshHost.hidden=false)") }
+    override fun onResume() { super.onResume(); service?.uiVisible = true; js("MeshHost.shown()") }
     override fun onPause() { super.onPause(); service?.uiVisible = false; js("(MeshHost.hidden=true)") }
 
     override fun onDestroy() {
@@ -514,6 +515,10 @@ class MainActivity : ComponentActivity() {
         @android.webkit.JavascriptInterface fun state(): String = service?.stateJson() ?: "{\"state\":\"idle\"}"
         @android.webkit.JavascriptInterface fun prefs(): String = Prefs(this@MainActivity).snapshot().toString()
         /** The page's notification settings (web/index.html "alerts"), for MeshService in the background. */
+        /** The chat is open on the page: its notification goes. */
+        @android.webkit.JavascriptInterface fun chatRead(id: String) = runOnUiThread { service?.chatRead(id) }
+        /** Conversations read in notifications since the last call: {id: time of the last message}. */
+        @android.webkit.JavascriptInterface fun takeReads(): String = Prefs(this@MainActivity).takeReads()
         @android.webkit.JavascriptInterface fun setAlerts(json: String) { Prefs(this@MainActivity).alerts = json }
         @android.webkit.JavascriptInterface fun scan(kind: String) = runOnUiThread {
             when (kind) {

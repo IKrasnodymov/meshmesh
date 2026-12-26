@@ -115,10 +115,23 @@ the app removes the old bond and asks for the PIN again. BLE is slower than the 
 lists (history, nodes, chess, settings) are re-read only when `status` changes or
 every 20 s, and the page refreshes every 4 s.
 
+Since 0.25.0 (no firmware change needed):
+
+- in the background the connection uses a 120 ms interval instead of 15 (`BleLink.relax`), and the fast one again while the history is read; the
+  hidden page no longer polls the board along with the service or marks the open chat's messages as read with nobody looking;
+- one notification per chat with its last messages (`Threads.kt`), with "Reply" and "Mark as read"; it goes when the chat is open on the
+  page. The page takes what was read in the shade when it is shown (`MeshNative.takeReads`);
+- the app waits for the board without a time limit until the user presses "Disconnect": after Bluetooth was off, a phone restart or an app
+  update (`BootReceiver`), or Android ending the service. If the pairing is lost, no PIN is asked in the background: a notification comes;
+- if the board does not answer a connection within 20 s, the screen shows an error (it used to stay at "Connecting over Bluetooth…").
+
+Phones with an "Autostart" setting (ZTE/Nubia, Xiaomi, Huawei, Oppo, Vivo and others) forbid the start after a restart, an update or the end of the
+service themselves: allow autostart for MeshMesh in the phone's settings. Without it the link returns when you open the app.
+
 Since 0.24.0 (firmware 0.35.0):
 
 - a failed connection (code 133 or 62: the first packet of the connection was lost) is tried up to five times;
-- when the link drops, the app waits for the board for up to 15 minutes and reconnects by itself, keeping the open chat; the
+- when the link drops, the app waits for the board (up to 15 minutes in 0.24) and reconnects by itself, keeping the open chat; the
   "link lost" notification comes only if the link has not returned within 30 s;
 - the history is read again when `history_rev` in `status` changes, not after every packet of other nodes; while a direct message in
   an open chat waits for its acknowledgement, the page refreshes every second;
