@@ -1,6 +1,9 @@
 #if defined(MM_NRF52)
 #pragma GCC optimize("Os") // 1 MB flash: the start-up and the USB commands are not speed-critical (the rest of our nRF52 code is -O2)
 #endif
+#if !defined(MM_NRF52)
+#include <esp_log.h>
+#endif
 #include "Version.h"
 #include <Arduino.h>
 #include "App.h"
@@ -184,6 +187,11 @@ void appSetup() {
   BOOT("selftest");
   Serial.println(meshRadio.selfTest()?"SELFTEST crypto/UTF-8/tamper PASS":"SELFTEST FAIL");
   Serial.println("READY: USB commands are available; type help");
+#if !defined(MM_NRF52)
+  // From here the port carries replies and companion frames only. The SDK's drivers print from their own tasks (Wi-Fi off:
+  // "E (…) wifi:timeout when WiFi un-init"), and such a line broke the reply being sent. A panic report does not use this log.
+  esp_log_level_set("*",ESP_LOG_NONE);
+#endif
 }
 void appLoop() {
   hardware.tick();meshRadio.tick();if(config.role==RoleNormal){chessNet.tick();duels.tick();tour::net.tick();ledger::exchange.tick();} // games wait for the normal mode

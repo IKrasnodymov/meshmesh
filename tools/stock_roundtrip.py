@@ -75,7 +75,10 @@ def main():
   print('Installing official MeshCore companion temporarily on V4',flush=True)
   # SPIFFS.begin() expects the spiffs label. Only that name differs from our
   # table; offsets and sizes are checked above. Restore the whole flash later.
-  run('--after','hard-reset','write-flash','--flash-mode','dio','--flash-freq','80m','--flash-size','16MB','0x0',str(bootloader),'0x8000',str(partitions),'0x10000',str(image))
+  # A watchdog reset, not RTS: the SDK's clock counter in RTC memory has no checksum, and in the stock image it
+  # lies where ours keeps the clock's source. After RTS stock starts decades ahead; this reset counts as power-on.
+  run('--after','watchdog-reset','write-flash','--flash-mode','dio','--flash-freq','80m','--flash-size','16MB','0x0',str(bootloader),'0x8000',str(partitions),'0x10000',str(image))
+  time.sleep(4) # native USB leaves the bus over this reset
   # The companion initializes its filesystem on its first boot. Capture its
   # startup privately so radio/boot failures cannot look like host timeouts.
   with connect(HELTEC_PORT) as serial, (folder/'stock-startup.log').open('wb') as startup:
