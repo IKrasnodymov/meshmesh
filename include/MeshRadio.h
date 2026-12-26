@@ -109,6 +109,7 @@ class MeshRadio {
   // Power off (Power.cpp): delayed writes now, then the transceiver sleeps until the next boot.
   void flush();void sleep();
   bool sendMessage(const String& text,uint64_t destination=meshmesh::Broadcast);
+  bool sendStamped(const String& text,uint64_t channel,uint32_t stamp); // a companion app's channel message with the app's time
   // Once more: a failed direct message, or a channel message nobody was heard passing on. Of this boot: the same
   // history entry (a channel message as the very same packet, so the nodes that got it drop the copy); an older one:
   // a new message. canResend: such a message and nothing of it is waiting.
@@ -152,7 +153,7 @@ class MeshRadio {
   bool transmitting=false;
   ChannelSense sense;bool receivingNow(); // a packet is arriving, or a received one is not read yet
   uint8_t lastFrame[255]={};size_t lastFrameSize=0;
-  uint32_t queue(const String& text,uint64_t destination,bool game,bool probe=false);
+  uint32_t queue(const String& text,uint64_t destination,bool game,bool probe=false,uint32_t stamp=0);
   bool startRadio(bool quiet);int16_t startReceiving();void addMessage(const ChatMessage& m,bool persist=true);
   void status(uint32_t id,ChatMessage::Status value,bool txError=false);void track(const Pending& wait,unsigned attempt,bool delivered=false,uint8_t pathLen=255,const uint8_t* path=nullptr);uint32_t saveDue=0,saveSince=0;void saveLater(ChatMessage& m,uint32_t ms=300);void saveTick(bool now=false);void saveHistory();bool awaiting() const;void stampLate();unsigned unstamped=0;
   Peer* contact(uint64_t id);

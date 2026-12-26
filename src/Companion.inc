@@ -218,7 +218,7 @@ struct CompanionCore {
    case CmdAppStart:if(len<8)break;listing=false;selfInfo();return;
    case CmdSendText:if(len<14)break;sendText(frame,len);return;
    case CmdSendChannelText:{if(len<8)break;if(frame[1]){err(ErrUnsupported);return;}if(frame[2]>=r.channelCount){err(ErrNotFound);return;}
-    char raw[companion::MaxFrame+1]={};memcpy(raw,frame+7,len-7);String text(raw);if(r.sendMessage(text,r.channelList[frame[2]].id))ok();else err(r.ready?ErrIllegalArg:ErrBadState);return;}
+    char raw[companion::MaxFrame+1]={};memcpy(raw,frame+7,len-7);String text(raw);uint32_t stamp;memcpy(&stamp,frame+3,4);if(r.sendStamped(text,r.channelList[frame[2]].id,stamp))ok();else err(r.ready?ErrIllegalArg:ErrBadState);return;}
    case CmdGetContacts:if(listing){err(ErrBadState);return;}listSince=0;if(len>=5)memcpy(&listSince,frame+1,4);
     start(RespContactsStart);u32(d->getNumContacts());send();listing=true;listNext=0;listNewest=0;return;
    case CmdGetTime:start(RespTime);u32(coreRtc.getCurrentTime());send();return;

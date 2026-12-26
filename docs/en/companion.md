@@ -66,6 +66,8 @@ Protocol version 10 (`examples/companion_radio` of MeshCore companion-v1.17.1), 
 - Since 0.35.1, a copy of every received packet (`PUSH_CODE_LOG_RX_DATA` 0x88: SNR, RSSI, the packet's bytes), as in
   stock firmware. MeshCore apps count the heard repeats of their messages by these frames; before, they always reported
   that no repeat was heard. When the queue of replies to the app is half full, the copy is skipped: replies matter more.
+- Since 0.35.2 a channel message of the app goes out with the time the app gave: by it the app knows its repeats. Before, the board
+  put its own time there, and the counter worked only when the seconds matched.
 - Since 0.35.1 a MeshCore app can rename a private channel (before, the old name stayed).
 
 The clock. A repeater or room drops a request whose time is not newer than the client's previous one

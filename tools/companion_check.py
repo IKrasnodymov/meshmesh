@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from device import connect, command
 
+CMD_SEND_CHANNEL = 3
 CMD_APP_START, CMD_SEND_TXT, CMD_GET_CONTACTS, CMD_SEND_ADVERT, CMD_SYNC_NEXT, CMD_DEVICE_QUERY = 1, 2, 4, 7, 10, 22
 RESP_OK, RESP_ERR, RESP_CONTACTS_START, RESP_CONTACT, RESP_CONTACTS_END, RESP_SELF_INFO, RESP_SENT = 0, 1, 2, 3, 4, 5, 6
 RESP_NO_MORE, RESP_DEVICE_INFO, RESP_CONTACT_MSG, RESP_CHANNEL_MSG = 10, 13, 16, 17
@@ -112,6 +113,13 @@ def main():
     command(peer, f'send ALL {chan}')
     app.push(PUSH_MSG_WAITING, args.timeout); got = app.sync()
     ok['channel_received'] = any(g[0] == RESP_CHANNEL_MSG and g[4] == 0 and g[11:].decode('utf-8', 'replace').endswith(chan) for g in got)
+    # A channel message of the app keeps the app's time: by it the app knows the repeats as its own (the peer reports it as the session).
+    stamp = int(time.time()) - 5; mine = f'app channel {stamp}'
+    ok['channel_sent'] = app.call(bytes([CMD_SEND_CHANNEL, 0, 0]) + struct.pack('<I', stamp) + mine.encode())[0] == RESP_OK
+    deadline = time.monotonic() + args.timeout; heard = []
+    while time.monotonic() < deadline and not heard:
+        time.sleep(1); heard = [m for m in json.loads(command(peer, 'messages', 15)) if m['text'] == mine and not m['outgoing']]
+    ok['channel_time_kept'] = len(heard) == 1 and heard[0]['session'] == stamp
     # The packets themselves reach the app too (0x88: SNR, RSSI, raw bytes): apps count the repeats by them.
     ok['heard_packets'] = any(f[0] == PUSH_HEARD and len(f) > 5 and f[2] >= 0x80 for f in app.pushes)
     # Text commands work again on the app's port.
