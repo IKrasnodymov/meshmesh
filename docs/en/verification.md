@@ -3,11 +3,11 @@
 > **0.35.1 / Android 0.24.1: repeats in MeshCore apps, the name of a private channel** (26 December 2026). The board did not send the app
 > copies of received packets (`PUSH_CODE_LOG_RX_DATA` 0x88), so MeshCore apps always said that no repeat was heard (issue #10).
 > A private channel can be renamed on the page, in the MeshMesh app, with `channel do` and from a MeshCore app (`docs/en/channels.md`).
-> **Checked:** the T114 over USB with the third-party `meshcore` library for Python, a Heltec V4 as a repeater: 6 messages to a private
-> channel, for all six the library got copies of the repeats (from the V4 and other repeaters on air); the list of 24 contacts was complete every time;
+> **Checked:** the T114 and the M9 over USB with the third-party `meshcore` library for Python, a Heltec V4 as a repeater: 6 messages each to a private
+> channel, for all of them the library got copies of the repeats (from the V4 and other repeaters on air); the contact list (24 and 41) was complete every time;
 > renaming by command and over companion, refusal for Public and an empty name, the temporary channel removed. The page in Chromium with
 > `tools/web_demo.py`: renaming, the error, the typed text kept. `tools/mesh_sim`, 12 scenarios. **Not checked:** the MeshCore app itself on a
-> phone and repeats over Bluetooth; the M9 and V4 are only built in this version.
+> phone and repeats over Bluetooth. All three boards run 0.35.1 (`0ab300d`) with their roles, links and history kept; the full run was not repeated.
 
 > **0.35.0 / Android 0.24.0: channel repeat, "Send again", search, countries, battery** (26 December 2026). A channel message whose repeat was not
 > heard goes out once more as the same packet; an undelivered one is sent by hand (`resend SESSION ID`, page, screens); search in
