@@ -7,6 +7,8 @@ Local bounds fixes (wire format unchanged):
 
 - Dispatcher::calcRxDelay computes the receive delay with powf instead of the double pow: the same heuristic, and the nRF52 images (1 MB flash) no longer link the double pow (about 3.5 KB). Wire format unchanged.
 
+- BaseChatMesh::getFloodAckDelay (virtual, 200 ms by default): MeshMesh answers a flooded message a quarter of its airtime later, between the moments when neighbours relay it. Wire format unchanged.
+
 Fixes ported by hand from meshcore-dev/MeshCore 1.18.0-1.19.0 (MIT), wire format unchanged:
 
 - ClientACL::putClient no longer evicts an administrator: with only administrators in the table it returns NULL, and callers check it.

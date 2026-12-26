@@ -251,6 +251,23 @@ def relayed(program, seed):
     return air, 'route of 1 hop learnt'
 
 
+def beside(program, seed):
+    """A relay hears both: its repeat of the message must not cover the recipient's ACK (their first, flooded message)."""
+    good = 0
+    for i in range(6):
+        air = Air(program, 'ABR', ['AB', 'AR', 'BR'], seed * 10 + i, relays='R')
+        air.meet()
+        air.meet()  # an advert may meet the relay's repeat of the one before it
+        m = air.text('A', 'B', f'beside {i}')
+        expect(air.run(120000, lambda: m()['status'] == DELIVERED), f'{i}: {m()}')
+        expect(m()['route'] == 2, f'{i}: not a flood')
+        good += m()['tries'] == 1
+        if i < 5:
+            air.close()
+    expect(good >= 4, f'only {good} of 6 at the first attempt')
+    return air, f'{good}/6 at the first attempt'
+
+
 def channel(program, seed):
     """A channel message through a repeater: one copy each, the sender hears the repeat."""
     air = Air(program, 'ARC', ['AR', 'RC'], seed, relays='R')
@@ -336,7 +353,7 @@ def resend(program, seed):
     return air, 'delivered after "send again"'
 
 
-CHECKS = [direct, factors, listen, noise, retry, silence, relayed, channel, unheard, resend, nocrc]
+CHECKS = [direct, factors, listen, noise, retry, silence, relayed, beside, channel, unheard, resend, nocrc]
 
 
 def one(job):

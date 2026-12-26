@@ -273,6 +273,14 @@ class MeshCoreBackend:public BaseChatMesh {
   if(appLink::discovered(c,inPath,inLen,outPath,outLen,extraType,extra,extraLen))return false;
   return BaseChatMesh::onContactPathRecv(c,inPath,inLen,outPath,outLen,extraType,extra,extraLen);
  }
+ // As the stock companion and repeater: any moment of 2.5 airtimes. The base class has five fixed moments, and with
+ // short messages at SF8/62.5 kHz the second one (183 ms) fell on the ACK of the recipient (200 ms): neither heard
+ // the other start, and the sender lost every third ACK beside a relay.
+ uint32_t relayDelay(const mesh::Packet* p,float share){uint32_t t=_radio->getEstAirtimeFor(p->getPathByteLen()+p->payload_len+2)*share;return getRNG()->nextInt(0,5*t+1);}
+ uint32_t getRetransmitDelay(const mesh::Packet* p) override{return relayDelay(p,.5f);}
+ uint32_t getDirectRetransmitDelay(const mesh::Packet* p) override{return relayDelay(p,.2f);}
+ // Our ACK goes between the first two moments of relays that still have them (MeshMesh before 0.35.0).
+ uint32_t getFloodAckDelay(const mesh::Packet* p) const override{return constrain(_radio->getEstAirtimeFor(p->getPathByteLen()+p->payload_len+2)/4,uint32_t(60),uint32_t(200));}
  bool allowPacketForward(const mesh::Packet* p) override{bool allowed=config.relay&&config.hops>0&&!netfind::running()&&p->getPathHashCount()<config.hops;if(allowed){auto& f=forwarded[nextForwarded];p->calculatePacketHash(f.hash);f.at=millis();nextForwarded=(nextForwarded+1)%32;}return allowed;}
  int calcRxDelay(float,uint32_t) const override{return 0;}
  void logTx(mesh::Packet* packet,int) override{

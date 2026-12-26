@@ -82,7 +82,7 @@ String statusJson() {
   {String l;for(int i=0;i<LangCount;i++)if(langAvailable(i))l+=String(l.length()?" ":"")+langCodes[i];d["langs"]=l;} // the screen languages of this image
   {String m;if(MM_CHESS)m+="chess";if(MM_PET)m+=String(m.length()?" ":"")+"pet";if(MM_DICE)m+=String(m.length()?" ":"")+"dice";if(MM_WARDRIVE)m+=String(m.length()?" ":"")+"wardrive";if(MM_CHECKERS)m+=String(m.length()?" ":"")+"checkers";if(MM_SEA)m+=String(m.length()?" ":"")+"sea";d["modules"]=m;} // optional modules in this image (Modules.h)
 #endif
-  d["internet"]=internet.online();d["ble"]=bleActive();d["companion"]=companion::connected();String s;serializeJson(d,s);return s;
+  d["internet"]=internet.online();d["ble"]=bleActive();d["companion"]=companion::connected();String s;if(!s.reserve(measureJson(d)))return "ERR reply memory";serializeJson(d,s);return s;
 }
 String messagesJson() {
   // Do not reserve a 32 KB JSON pool in addition to the serialized history on small nRF52 heaps.
@@ -95,7 +95,15 @@ String messagesJson() {
   for(unsigned i=0;i<meshRadio.historyCount;i++){record(i);if(i)s+=',';serializeJson(d,s);}
   s+=']';if(s.length()!=bytes)return "ERR history response truncated";return s;
 }
-String nodesJson(){DynamicJsonDocument d(MAX_CONTACTS*512+4096);JsonArray a=d.to<JsonArray>();for(unsigned i=0;i<meshRadio.peerCount;i++){auto& p=meshRadio.peers[i];JsonObject j=a.createNestedObject();char key[65];mesh::Utils::toHex(key,p.publicKey,32);j["public_key"]=key;j["type"]=p.type;j["heard"]=p.heard;j["path_length"]=p.pathLength;j["id"]=meshRadio.idText(p.id);j["name"]=p.name;j["rssi"]=p.rssi;j["snr"]=p.snr;if(p.heard)j["age_seconds"]=(millis()-p.seen)/1000;else j["age_seconds"]=nullptr;j["hops"]=p.hops;j["position"]=p.position;if(p.position){j["latitude"]=p.latitude;j["longitude"]=p.longitude;}}String s;serializeJson(d,s);return s;}
+// One node at a time into a string of the exact size: the pool of the whole list with a growing string did not fit
+// the nRF52 heap at 24 contacts, and the reply arrived cut off.
+static void nodeJson(JsonDocument& j,const Peer& p){j.clear();char key[65];mesh::Utils::toHex(key,p.publicKey,32);j["public_key"]=key;j["type"]=p.type;j["heard"]=p.heard;j["path_length"]=p.pathLength;j["id"]=meshRadio.idText(p.id);j["name"]=p.name;j["rssi"]=p.rssi;j["snr"]=p.snr;if(p.heard)j["age_seconds"]=(millis()-p.seen)/1000;else j["age_seconds"]=nullptr;j["hops"]=p.hops;j["position"]=p.position;if(p.position){j["latitude"]=p.latitude;j["longitude"]=p.longitude;}}
+String nodesJson(){
+  StaticJsonDocument<768> j;size_t bytes=2;for(unsigned i=0;i<meshRadio.peerCount;i++){nodeJson(j,meshRadio.peers[i]);bytes+=measureJson(j)+2;} // +2: the comma and an age that gains a digit
+  String s;if(!s.reserve(bytes))return "ERR nodes memory";s+='[';
+  for(unsigned i=0;i<meshRadio.peerCount;i++){nodeJson(j,meshRadio.peers[i]);if(i)s+=',';serializeJson(j,s);}
+  s+=']';return s;
+}
 String channelsJson(bool secrets){
   DynamicJsonDocument d(6144);d["max"]=channels::Max;JsonArray a=d.createNestedArray("channels");
   for(unsigned i=0;i<meshRadio.channelCount;i++){const auto& c=meshRadio.channelList[i];JsonObject j=a.createNestedObject();bool open=!i||channels::isHashtag(c);
@@ -105,7 +113,7 @@ String channelsJson(bool secrets){
   for(unsigned i=0;i<meshRadio.heardCount;i++){const auto& h=meshRadio.heard[i];JsonObject j=a.createNestedObject();char hash[3];snprintf(hash,3,"%02X",h.hash);j["hash"]=hash;j["packets"]=h.packets;j["age"]=(millis()-h.at)/1000;if(h.name[0])j["name"]=h.name;}
   d["samples"]=meshRadio.heardSamples;d["region"]=config.region;
   {StaticJsonDocument<1024> r;if(!deserializeJson(r,regions::json()))d["regions"]=r.as<JsonObjectConst>();} // the last region search
-  String s;serializeJson(d,s);return s;
+  String s;if(!s.reserve(measureJson(d)))return "ERR reply memory";serializeJson(d,s);return s;
 }
 // Replies: "OK channel added|exists ID", "OK ..." or "ERR <reason>: ..." (the page translates the reason).
 String channelCommand(JsonObjectConst v){
@@ -136,7 +144,7 @@ String channelCommand(JsonObjectConst v){
     if(channels::link(*meshRadio.channel(c),true).length()>meshRadio.messageLimit(to))return "ERR long: the channel name is too long for an invitation";
     return meshRadio.sendInvite(to,c)?"OK invitation queued":"ERR send: contact unknown, queue full or radio offline";}
   if(action=="probe"){String tag=channels::hashtag(v["hashtag"]|"");if(!tag.length())return "ERR name: 1-31 bytes of UTF-8";int n=meshRadio.probeHashtag(tag);uint8_t key[16];channels::hashtagSecret(tag,key);
-    StaticJsonDocument<192>d;d["name"]=tag;char hash[3];snprintf(hash,3,"%02X",channels::hashOf(key));d["hash"]=hash;d["opened"]=n;d["samples"]=meshRadio.heardSamples;d["joined"]=meshRadio.channel(channels::idOf(key))!=nullptr;String s;serializeJson(d,s);return s;}
+    StaticJsonDocument<192>d;d["name"]=tag;char hash[3];snprintf(hash,3,"%02X",channels::hashOf(key));d["hash"]=hash;d["opened"]=n;d["samples"]=meshRadio.heardSamples;d["joined"]=meshRadio.channel(channels::idOf(key))!=nullptr;String s;if(!s.reserve(measureJson(d)))return "ERR reply memory";serializeJson(d,s);return s;}
   if(action=="region"){uint64_t c;if(!id(v["channel"],c)||!meshRadio.channel(c))return "ERR unknown channel";
     return meshRadio.setChannelRegion(c,v["region"]|"")?"OK channel region saved":"ERR region: letters, digits and '-', up to 30 bytes; \"\" default, \"*\" none";}
   if(action=="regions"){if(config.role!=RoleNormal)return "ERR mode: the region search needs the normal mode";return regions::find()?"OK region search started":"ERR radio: the region search needs a working radio";}
@@ -162,7 +170,7 @@ String configJson(bool includeKey) {
 #endif
   if(config.previous.set())profileJson(d.createNestedObject("radio_prev"),config.previous);
   if(config.trial.set())profileJson(d.createNestedObject("radio_trial"),config.trial);
-  String s;serializeJson(d,s);return s;
+  String s;if(!s.reserve(measureJson(d)))return "ERR reply memory";serializeJson(d,s);return s;
 }
 String applySettings(JsonObjectConst v) {
 

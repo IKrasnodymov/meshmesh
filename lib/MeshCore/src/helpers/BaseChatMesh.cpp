@@ -17,6 +17,10 @@
   #define TXT_ACK_DELAY     200
 #endif
 
+uint32_t BaseChatMesh::getFloodAckDelay(const mesh::Packet* packet) const {
+  return TXT_ACK_DELAY;
+}
+
 void BaseChatMesh::sendFloodScoped(const ContactInfo& recipient, mesh::Packet* pkt, uint32_t delay_millis) {
   sendFlood(pkt, delay_millis);
 }
@@ -279,7 +283,7 @@ void BaseChatMesh::onPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender
         // let this sender know path TO here, so they can use sendDirect(), and ALSO encode the ACK
         mesh::Packet* path = createPathReturn(from.id, secret, packet->path, packet->path_len,
                                                 PAYLOAD_TYPE_ACK, (uint8_t *) &ack_hash, 6);
-        if (path) sendFloodScoped(from, path, TXT_ACK_DELAY);
+        if (path) sendFloodScoped(from, path, getFloodAckDelay(packet));
       } else {
         sendAckTo(from, ack_hash, 6);
       }
@@ -306,7 +310,7 @@ void BaseChatMesh::onPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender
         // let this sender know path TO here, so they can use sendDirect(), and ALSO encode the ACK
         mesh::Packet* path = createPathReturn(from.id, secret, packet->path, packet->path_len,
                                                 PAYLOAD_TYPE_ACK, (uint8_t *) &ack_hash, 4);
-        if (path) sendFloodScoped(from, path, TXT_ACK_DELAY);
+        if (path) sendFloodScoped(from, path, getFloodAckDelay(packet));
       } else {
         sendAckTo(from, (uint8_t *) &ack_hash);
       }

@@ -7,12 +7,16 @@
 > copy at the recipients; the sender does not hear the repeat, and no second copy is shown; no repeat without repeaters; `resend` of
 > a direct and a channel message; exchange at SF5 and SF6. `tools/ui_preview` scenarios of five interfaces, with sending again on M9, Heltec and
 > T114. The page in Chromium with `tools/web_demo.py` and substituted answers: search and the jump to a message, the button, the
-> fallback for older firmware, choosing a country and saving. All 18 boards build. Chinese images: T114 703288 bytes of 712704, GAT562 684348, T096 688640, fakeTec 681956;
+> fallback for older firmware, choosing a country and saving. All 18 boards build. Chinese images: T114 703880 bytes of 712704, GAT562 684924, T096 689232, fakeTec 682532;
 > without switching off the unused USB classes of the nRF52 (video, MIDI, HID, disk, WebUSB) the Chinese T114 did not fit (713720). The simulator also
 > passes on Linux with ASan and UBSan, as in CI. Android tests and the release build pass.
 > **Battery and links** (26 December, `docs/en/power.md`, `docs/en/android.md`): Bluetooth radio sleep on the ESP32-S3, 80 MHz with Bluetooth and light
 > sleep without it on compact boards, history written in batches, connection retries and automatic reconnection in the app. A second
 > copy of a sent message that appeared on the page for a moment is fixed. The T096 and Wireless Tracker fill the 160×80 screen.
+> Found and fixed on the way: on the nRF52 with 24 contacts the node list was cut off (not enough memory) and the app did not open the
+> chats; a relay now repeats a packet at a random moment, as stock MeshCore does, not at one of five: the recipient's ACK (200 ms) used to
+> meet the second of them (183 ms). In `tools/mesh_sim` (scenario `beside`) the old code lost up to half of the ACKs beside a relay, the new
+> one none in 12 runs.
 > **Checked on hardware** (M9, Heltec V4, T114, an NX729J phone, 26 December; the full `finish_on_hardware.py` run was not done):
 > USB, the 1200-baud touch and an update of the T114 without the extra USB classes, with history, contacts and key kept; M9 ↔ T114
 > 6 of 6 direct messages with ACK; after the history change T114 → M9 6 of 6 at the first attempt (a 1–2 s write used to lose
@@ -21,6 +25,8 @@
 > 43–44; light sleep of the V4 in a temporary build that ignores USB: 172 of 180 s asleep, 8 of 8 messages at the first attempt. The app (a separate
 > test copy) over BLE: connections to three boards, one bubble per message, the delivery mark in 4–5 s instead of 13–25, the link
 > back 10 s after a board restart, a background notification.
+> The air log showed a board nearby (probably the GAT562 with firmware before 0.34.1) starting its repeat over the M9's answer, which lost the ACK;
+> the V4 with this version waits in that case. Losses beside old boards remain until they are updated.
 > **Not checked:** current and battery hours; the T096 and Wireless Tracker on the boards themselves; 902–928 MHz on air; the other
 > community boards; the GAT562 with this version; updating the app on a phone from the site. Native speakers have not read the translations.
 
