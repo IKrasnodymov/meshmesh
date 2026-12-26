@@ -5,8 +5,8 @@
 > **Checked** on the M9 (`9b04ca2`): over USB the time was kept in the copies of 6 of 6 messages (0 of 6 in 0.35.1); the MeshCore app 1.52.0
 > on an NX729J phone over Bluetooth showed repeats for 9 of 9. After two failed connections the app counted every copy twice;
 > once restarted, its number matched the board's (5, 5, 6). An old pairing, made before the MeshCore service existed, gave "Failed to find BLE Service"; "Forget"
-> in the phone's Bluetooth settings helped. `tools/mesh_sim` passed. The V4 and the GAT562 run 0.35.2, the T114 is still on 0.35.1; the new checks of
-> `tools/companion_check.py` were not run on a pair of boards (no second board in the normal mode on USB).
+> in the phone's Bluetooth settings helped. `tools/mesh_sim` passed. The M9, V4, GAT562 and T114 run 0.35.2; on the T114 over USB
+> the time was kept for 6 of 6 too, with settings, key and history in place. The new `channel_time_kept` check of `tools/companion_check.py` was not run: it posts to Public.
 
 > **0.35.1 / Android 0.24.1: repeats in MeshCore apps, the name of a private channel** (26 December 2026). The board did not send the app
 > copies of received packets (`PUSH_CODE_LOG_RX_DATA` 0x88), so MeshCore apps always said that no repeat was heard (issue #10).
