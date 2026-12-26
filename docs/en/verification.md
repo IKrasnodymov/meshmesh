@@ -5,7 +5,8 @@
 > **Checked** with the third-party `meshcore` Python library over USB: on the T114 "not found" before an advert and a path without repeaters after an advert of the M9 nearby;
 > an advert of an outside node reached the T114 through one repeater and the M9 through two, and the path each board returned matched the first copy of the packet on air.
 > The time of an app's messages is still kept (6 of 6). `tools/mesh_sim` passed; M9, V4, T114, GAT562 and T-LoRa V2.1 were built; the Chinese T114 image is 705032 of 712704 bytes.
-> The M9 and T114 run 0.36.0, the V4 and GAT562 0.35.2. **Not checked:** how the MeshCore phone app shows the path; the new `advert_path` check
+> The M9, T114, V4 and GAT562 run 0.36.0; the V4 and GAT562 (repeaters) kept their settings, key and history, and each relayed the other's advert. M9 ↔ T114 through the GAT562 and directly:
+> private messages 10 of 10 and 8 of 8 with ACK, a temporary channel 3 of 3 both ways, one copy each. The first three M9 messages took the old path through the V4, which was off, and arrived on the second try. **Not checked:** how the MeshCore phone app shows the path; the new `advert_path` check
 > in `tools/companion_check.py` was not run because it posts to Public.
 
 > **0.35.2: the repeat counter of the MeshCore app** (26 December 2026). With 0.35.1 the app on a phone showed repeats for only 3 of 8 messages of the T114,
