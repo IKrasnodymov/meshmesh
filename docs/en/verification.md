@@ -3,6 +3,8 @@
 > **0.36.2: the logo on the boot screen** (26 December 2026). While a board starts, every board with a display shows the logo and the name (M9 and T-Deck
 > also the version) instead of a line of text (`include/Splash.h`; pictures of four sizes in `include/Logo.h`, written by `tools/logo.py`). **Checked:**
 > renders in `tools/ui_preview` for M9, T114, 160×80 and OLED, builds; the Chinese T114 image fits.
+> Image `834ed2e` runs on M9 (boot 382), T114 (30) and GAT562 (76): the same settings, keys, channels and history, adverts of M9 and T114 heard by the
+> others, M9 ready 5.6 s after reset. **Not checked:** the logo on the boards' screens by eye, V4 and the community boards.
 
 > **0.36.1 / Android 0.25.1: one logo** (26 December 2026). A chat bubble with the letter M replaces the two earlier marks (nodes on the site, an antenna
 > in the app): the site, the social image, the board page's sign-in and tab, the app and notification icons, the READMEs. There is one drawing,
