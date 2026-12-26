@@ -276,7 +276,7 @@ footer a{color:var(--dim)}
    </div>
    <a class="news" href="#features"><b class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></b><span data-i18n="news.battery"></span><i>→</i></a>
    <div class="facts">
-    <div><b>14</b><span data-i18n="facts.boards"></span></div>
+    <div><b>17</b><span data-i18n="facts.boards"></span></div>
     <div><b>MeshCore</b><span data-i18n="facts.radio"></span></div>
     <div><b>15</b><span data-i18n="facts.ui"></span></div>
     <div><b>MIT</b><span data-i18n="facts.license"></span></div>
@@ -511,9 +511,9 @@ const ICONS={
 };
 // Each feature: icon, colour, screenshots (img/<name>-<lang>.png, the device page img/web-<name>-<lang>.webp); texts f.<id>.t, f.<id>.d and shot.<name>.
 const FEATURES=[
- {id:'battery',ic:'battery',c:'#4cc26b',shots:['heltec-home','t114-home','t096-home']},
- {id:'t096',ic:'oled',c:'#4f9df7',shots:['t096-home','t096-popup','t096-messages','t096-chess-targets','t096-nodes','t096-radar']},
- {id:'resend',ic:'chats',c:'#1fc2ae',shots:['m9-chat-resend','web-again','web-search','heltec-resend-menu']},
+ {id:'battery',ic:'battery',c:'#4cc26b',oled:true,shots:['heltec-home','t114-home','t096-home']},
+ {id:'t096',ic:'oled',c:'#4f9df7',oled:true,shots:['t096-home','t096-popup','t096-messages','t096-chess-targets','t096-nodes','t096-radar']},
+ {id:'resend',ic:'chat',c:'#1fc2ae',shots:['m9-chat-resend','web-again','web-search','heltec-resend-menu']},
  {id:'games',ic:'chess',c:'#e9b13b',shots:['m9-checkers','m9-sea-mid','heltec-checkers-move','heltec-sea-hunt','m9-home-folder','m9-folder','m9-checkers-chain','m9-sea-lost']},
  {id:'emoji',ic:'chat',c:'#e9b13b',shots:['m9-chat','t114-popup','heltec-popup','m9-threads']},
  {id:'backup',ic:'backup',c:'#4f9df7',shots:['web-backup-restore','web-backup']},

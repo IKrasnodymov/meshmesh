@@ -25,7 +25,7 @@
 > 43–44; light sleep of the V4 in a temporary build that ignores USB: 172 of 180 s asleep, 8 of 8 messages at the first attempt. The app (a separate
 > test copy) over BLE: connections to three boards, one bubble per message, the delivery mark in 4–5 s instead of 13–25, the link
 > back 10 s after a board restart, a background notification.
-> The air log showed a board nearby (probably the GAT562 with firmware before 0.34.1) starting its repeat over the M9's answer, which lost the ACK;
+> The air log showed a board nearby, by its signal level the GAT562 with firmware 0.26.0 and relay on, starting its repeat over the M9's answer, which lost the ACK;
 > the V4 with this version waits in that case. Losses beside old boards remain until they are updated.
 > **Not checked:** current and battery hours; the T096 and Wireless Tracker on the boards themselves; 902–928 MHz on air; the other
 > community boards; the GAT562 with this version; updating the app on a phone from the site. Native speakers have not read the translations.
