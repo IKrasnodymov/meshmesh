@@ -20,14 +20,27 @@
 > A restart of the ESP32 during start-up was found and fixed (by the V4's crash trace, the stack of the SDK's `ipc1` task overflowed; 1012 of its
 > 1024 bytes were in use even without a crash): 2–3 % of the starts when a program sends USB commands in the first seconds with Bluetooth
 > on. The stack is raised to 2 KB at link time (`src/Power.cpp`); 95 starts after that passed, with 1036 bytes free.
-> **Checked on hardware** (M9, Heltec V4, T114, an NX729J phone, 26 December; the full `finish_on_hardware.py` run was not done):
+> **Checked on hardware** (M9, Heltec V4, T114, an NX729J phone, 26 December):
+> the steps of the full `finish_on_hardware.py` run on the M9 and V4 (images of `9dd64c7`) passed: exchange with stock MeshCore both ways, direct
+> messages and channels, Bluetooth, Wi-Fi, maps, screens, chess, radar and CSI, a restart that keeps history, keys and settings; the last four checks (Wi-Fi and Bluetooth both
+> ways) were made by the same tools separately, after the run stopped at a Bluetooth connection that was not established;
 > USB, the 1200-baud touch and an update of the T114 without the extra USB classes, with history, contacts and key kept; M9 ↔ T114
 > 6 of 6 direct messages with ACK; after the history change T114 → M9 6 of 6 at the first attempt (a 1–2 s write used to lose
 > acknowledgements); a temporary channel on three boards, one copy each; an unheard message repeated once after 20 s; `resend` for a channel
 > and a direct message; SF6 between M9 and V4; 915 MHz accepted, 800 refused; an idle V4 with Bluetooth: 80 MHz, `ble_sleep` 99 %, chip 31 °C instead of
 > 43–44; light sleep of the V4 in a temporary build that ignores USB: 172 of 180 s asleep, 8 of 8 messages at the first attempt. The app (a separate
 > test copy) over BLE: connections to three boards, one bubble per message, the delivery mark in 4–5 s instead of 13–25, the link
-> back 10 s after a board restart, a background notification.
+> back 10 s after a board restart, a background notification; all 33 sections open without errors, and search with a jump to the message,
+> typing on the on-screen keyboard and the country choice work by touch; a message T114 → M9 is delivered in 3.6 s, "Send again" delivers, one copy at the receiver (a message of the
+> board's previous start goes out as a new one, and its old "not confirmed" record stays).
+> A Bluetooth connection between the boards fails at the first attempt in about a quarter of the cases, with the radio's sleep (5 of 23) and
+> without it (6 of 24); the app makes up to five attempts, the check now three.
+> The run stopped several times on the checks themselves: unlocking the M9 opened an unanswered chess invitation instead of the chat, and
+> stock MeshCore written over MeshMesh without a power cycle started in the year 2043 or 2071. The SDK keeps its time counter in RTC memory
+> without a checksum, and in the stock image it lies where MeshMesh keeps the clock's source. When going back to stock firmware,
+> power the board off once. MeshMesh checks its own mark and does not take a foreign time.
+> Found by the run and fixed: when Wi-Fi was turned off, the ESP32 driver printed its own line to the USB port and broke the reply (19 of 56 on the V4). It
+> could also break replies to the app and companion frames over a cable. After start-up the driver log no longer goes to the port: 146 replies, none broken.
 > The air log showed a board nearby, by its signal level the GAT562 with firmware 0.26.0 and relay on, starting its repeat over the M9's answer, which lost the ACK;
 > the V4 with this version waits in that case. Losses beside old boards remain until they are updated.
 > **Not checked:** current and battery hours; the T096 and Wireless Tracker on the boards themselves; 902–928 MHz on air; the other

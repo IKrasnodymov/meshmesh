@@ -28,22 +28,27 @@ def main():
         pin=args.pin if args.pin is not None else credentials['pin']
         text = f'BLE → LoRa: проверка {time.time_ns()}'
         options = {'name': credentials['ble_name'], 'pin': pin, 'message': text}
-        response = command(client, 'bleprobe ' + json.dumps(options, ensure_ascii=False),timeout=35)
-        if not response.startswith('OK'):
-            raise RuntimeError(response)
-        deadline = time.monotonic() + 150
-        previous = None
-        while time.monotonic() < deadline:
-            result = read(client, 'bleprobe')
-            if result['stage'] != previous:
-                print('BLE stage:', result['stage'], flush=True)
-                previous = result['stage']
-            if result['done']:
+        # About every fourth connection is lost before its first packet, with and without the radio's sleep
+        # (26 December 2026, M9 and V4, both directions); the app tries up to five times, this check three.
+        for attempt in range(1, 4):
+            response = command(client, 'bleprobe ' + json.dumps(options, ensure_ascii=False),timeout=35)
+            if not response.startswith('OK'):
+                raise RuntimeError(response)
+            deadline = time.monotonic() + 150
+            previous = None
+            while time.monotonic() < deadline:
+                result = read(client, 'bleprobe')
+                if result['stage'] != previous:
+                    print('BLE stage:', result['stage'], flush=True)
+                    previous = result['stage']
+                if result['done']:
+                    break
+                time.sleep(.5)
+            else:
+                raise TimeoutError('BLE diagnostic task did not finish')
+            if result['error'] != 'BLE connection failed':
                 break
-            time.sleep(.5)
-        else:
-            raise TimeoutError('BLE diagnostic task did not finish')
-        report = {'transport': 'physical BLE with passkey, followed by physical LoRa', 'ble': result, 'text': text}
+        report = {'transport': 'physical BLE with passkey, followed by physical LoRa', 'ble': result, 'attempts': attempt, 'text': text}
         if result['error'] or not all(result[k] for k in ('encrypted','authenticated','selftest','status','config','messages','sent')):
             save(args.output, report)
             raise AssertionError('BLE diagnostic failed: ' + result['error'])
