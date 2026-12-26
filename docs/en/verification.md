@@ -43,8 +43,10 @@
 > could also break replies to the app and companion frames over a cable. After start-up the driver log no longer goes to the port: 146 replies, none broken.
 > The air log showed a board nearby, by its signal level the GAT562 with firmware 0.26.0 and relay on, starting its repeat over the M9's answer, which lost the ACK;
 > the V4 with this version waits in that case. Losses beside old boards remain until they are updated.
+> After publishing (`02e8195`) the app 0.9.1 on the phone found 0.24.0 on the site by itself and updated; the last device was kept and the T114 connected.
+> The first try was refused by Android's own check (`INSTALL_FAILED_VERIFICATION_FAILURE`): the app had been opened over the installer.
 > **Not checked:** current and battery hours; the T096 and Wireless Tracker on the boards themselves; 902–928 MHz on air; the other
-> community boards; the GAT562 with this version; updating the app on a phone from the site. Native speakers have not read the translations.
+> community boards; the GAT562 with this version. Native speakers have not read the translations.
 
 > **0.34.1: more reliable radio** (25 December 2026). The busy-channel check before sending never worked on the SX1262
 > before this version: RadioLib leaves only the enabled flags in the register, the preamble flag was not enabled, and a board
