@@ -5,6 +5,7 @@
 #if defined(MM_BOARD_T096)
 #pragma GCC optimize("Os") // 1 MB flash (AGENTS.md, "Языки")
 #include "Hardware.h"
+#include "Splash.h"
 #include "Config.h"
 #include "Palette.h"
 #include <LittleFS.h>
@@ -53,7 +54,7 @@ void Hardware::begin() {
   uint8_t madctl=ST77XX_MADCTL_MY|ST77XX_MADCTL_MV|ST7735_MADCTL_BGR;tft.sendCommand(ST77XX_MADCTL,&madctl,1); // BGR, as MeshCore
   tft.setSPISpeed(32000000);tft.fillScreen(0);panel=&tft;tftOn=true;
   canvas=new HiresCanvas();if(!canvas||!canvas->getBuffer()){Serial.println("FATAL framebuffer");while(true)delay(1000);}
-  font.begin(canvas->screen);font.setFont(u8g2_font_6x13_t_cyrillic);font.setFontMode(1);canvas->fillScreen(0);text(0,13,"MeshMesh");flush();
+  drawSplash(*this);flush();
   brightness(config.brightness);
   pinMode(pins::button,INPUT_PULLUP);
   output(pins::led,!pins::ledOn);output(pins::adcEnable,LOW);pinMode(pins::battery,INPUT);

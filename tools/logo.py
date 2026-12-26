@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """The MeshMesh logo: one drawing, written into every place that shows it.
 
-  python tools/logo.py            write the files
+  python tools/logo.py            write the files (site, app, board page, boot screen)
   python tools/logo.py --check    fail if one of them differs from the drawing (CI)
   python tools/logo.py --og       also redraw site/img/og.png (needs playwright)
 
 The mark is a chat bubble with the letter M cut out of it, a single path in a 64x64 box
 (fill-rule evenodd), so it works in one colour: notification icon, themed launcher icon, print.
 """
-import argparse, base64, pathlib, re, sys
+import argparse, base64, math, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BUBBLE = 'M18 11H46A9 9 0 0 1 55 20V36A9 9 0 0 1 46 45H30L18 55V45A9 9 0 0 1 9 36V20A9 9 0 0 1 18 11Z'
@@ -43,7 +43,67 @@ def vector(size, scale, color):
             '    </group>\n</vector>\n')
 
 
+def outline(d):
+    """The path as polygons: the commands used above, arcs of a circle in 16 steps."""
+    shapes, x, y = [], 0, 0
+    for command, args in re.findall(r'([MLHVAZ])([^MLHVAZ]*)', d):
+        v = [float(n) for n in args.split()]
+        if command == 'Z':
+            continue
+        if command == 'M':
+            shapes.append([])
+        x0, y0 = x, y
+        x, y = {'H': lambda: (v[0], y), 'V': lambda: (x, v[0])}.get(command, lambda: tuple(v[-2:]))()
+        if command == 'A':
+            r, turn = v[0], 1 if v[4] else -1
+            dx, dy = (x-x0)/2, (y-y0)/2
+            k = math.sqrt(max(0, r*r/(dx*dx+dy*dy)-1))*turn
+            cx, cy = x0+dx-dy*k, y0+dy+dx*k
+            a = math.atan2(y0-cy, x0-cx)
+            sweep = (math.atan2(y-cy, x-cx)-a)*turn % (2*math.pi)*turn
+            shapes[-1] += [(cx+r*math.cos(a+sweep*i/16), cy+r*math.sin(a+sweep*i/16)) for i in range(1, 16)]
+        shapes[-1].append((x, y))
+    return shapes
+
+
+def bitmap(height):
+    """The mark as rows of bits for Adafruit_GFX::drawBitmap: a pixel is lit when half of it is inside."""
+    scale, shapes = 44/height, outline(MARK)
+    width = round(46/scale)
+
+    def inside(px, py):
+        odd = False
+        for s in shapes:
+            for (x1, y1), (x2, y2) in zip(s, s[1:]+s[:1]):
+                if (y1 > py) != (y2 > py) and px < x1+(py-y1)*(x2-x1)/(y2-y1):
+                    odd = not odd
+        return odd
+    data = []
+    for y in range(height):
+        bits = [sum(inside(9+46*(x+(i+.5)/4)/width, 11+scale*(y+(j+.5)/4)) for i in range(4) for j in range(4)) >= 8 for x in range(width)]
+        bits += [False]*(-width % 8)
+        data += [sum(128 >> k for k in range(8) if bits[i+k]) for i in range(0, len(bits), 8)]
+    return width, data
+
+
+# The boot screen (include/Splash.h): the mark's height on each kind of display.
+SCREENS = (('!defined(MM_COMPACT)', 105, '320x240'), ('defined(MM_HIRES)', 75, '240x135'),
+           ('defined(MM_MIDRES)', 48, '160x80'), ('', 40, '128x64, and e-ink through it'))
+
+
+def header():
+    out = ['#pragma once', '// Written by tools/logo.py: the logo for the boot screen (Splash.h), one size for each kind of display.',
+           '#include <Arduino.h>', '#include "Board.h"', 'namespace logo {']
+    for i, (condition, height, screen) in enumerate(SCREENS):
+        width, data = bitmap(height)
+        out.append((f'#{"elif" if i else "if"} {condition}' if condition else '#else') + f' // {screen}')
+        out.append(f'constexpr int Width={width},Height={height};\nconst uint8_t bits[] PROGMEM={{')
+        out += [','.join(map(str, data[k:k+32])) + (',' if k+32 < len(data) else '};') for k in range(0, len(data), 32)]
+    return '\n'.join(out + ['#endif', '}', ''])
+
+
 def files():
+    yield ROOT/'include/Logo.h', header()
     res = ROOT/'android/app/src/main/res/drawable'
     yield ROOT/'site/img/logo.svg', svg(path(), '8 9 48 48') + '\n'
     yield ROOT/'site/img/icon.svg', icon() + '\n'

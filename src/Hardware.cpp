@@ -1,5 +1,6 @@
 #include "Version.h"
 #include "Hardware.h"
+#include "Splash.h"
 #include "BoardPins.h"
 #include "Config.h"
 #include <Wire.h>
@@ -47,8 +48,7 @@ void Hardware::begin() {
   ledcSetup(7,5000,8);ledcAttachPin(pins::backlight,7);brightness(config.brightness);
   canvas=new GFXcanvas16(320,240); // Arduino ESP32 allocates this large buffer from PSRAM when available.
   if(!canvas || !canvas->getBuffer()) {Serial.println("FATAL framebuffer allocation");while(true) delay(1000);}
-  font.begin(*canvas);font.setFont(u8g2_font_6x13_t_cyrillic);font.setFontMode(1);
-  canvas->fillScreen(0x0862);text(14,38,MESHMM_FIRMWARE,0x07ff);text(14,65,"Starting ThinkNode M9...");flush();
+  drawSplash(*this);flush();
   Wire.begin(pins::sda,pins::scl,100000);Wire.setTimeOut(20);
   Wire1.begin(pins::keyboardSda,pins::keyboardScl,100000);Wire1.setTimeOut(20);
   keyboardOk=read(Wire1,pins::keyboardAddress,0,&keyboardHw,1,true);

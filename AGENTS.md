@@ -28,7 +28,7 @@ GitHub Pages из `site/` (https://ikrasnodymov.github.io/meshmesh/): `.github/w
 собирает все платы, APK и `tools/pages.py` (манифесты браузерной установки ESP Web Tools,
 запись по смещениям без стирания NVS). Скриншоты экрана — `tools/ui_preview`.
 Логотип (облачко сообщения с M) — один рисунок в `tools/logo.py`: он пишет `site/img/logo.svg`, `icon.svg`, иконки Android, `i-logo` и значок
-вкладки в `web/index.html` (`--check` — в Pages, `--og` — картинка для соцсетей); копии вручную не править.
+вкладки в `web/index.html`, `include/Logo.h` для экрана загрузки (`include/Splash.h`) (`--check` — в Pages, `--og` — картинка для соцсетей); копии вручную не править.
 В Git сохранять исходники, vendored MeshCore с лицензиями, инструменты и
 документацию. `backups/`, `artifacts/`, `logs/`, `upstream/`, окружение Python,
 результаты сборок и `.env` остаются локальными и исключены через `.gitignore`.

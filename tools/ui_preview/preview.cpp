@@ -9,6 +9,7 @@
 #include "People.h"
 #include "BlobStore.h"
 #include "Hardware.h"
+#include "Splash.h"
 #include "Palette.h"
 #include "MeshRadio.h"
 #include "Wardrive.h"
@@ -154,6 +155,7 @@ int main(int argc,char** argv){
  hardware.font.begin(*hardware.canvas);
 #endif
  hardware.font.setFont(u8g2_font_6x13_t_cyrillic);hardware.font.setFontMode(1);
+ drawSplash(hardware);save(outDir+"/boot.ppm"); // the boot screen
  hardware.keyboardOk=hardware.sdOk=hardware.fsOk=hardware.rtcOk=hardware.rtcValid=hardware.compassOk=hardware.imuOk=hardware.compassSample=hardware.imuSample=true;
  hardware.batteryMv=3980;hardware.gps.location={true,55.7963,49.1088};hardware.gps.satellites.v=9;hardware.gps.hdop.v=1.1;hardware.gps.date.valid=true;hardware.gps.sentences=1200;
  meshRadio.ready=true;meshRadio.nodeId=0x5A1F0C9E77D2A1B3ULL;meshRadio.rxCount=148;meshRadio.txCount=37;meshRadio.relayed=12;meshRadio.rejected=2;meshRadio.lastRssi=-71;meshRadio.lastSnr=9.5;meshRadio.lastRxAt=fakeMillis-20000;

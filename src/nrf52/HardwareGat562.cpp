@@ -2,6 +2,7 @@
 // button, L76K GPS on Serial1, buzzer, green (TX) and blue LEDs. The compact interface
 // (UiHeltec.cpp) draws a 128x64 canvas; this file puts it on the panel and reads the keys.
 #include "Hardware.h"
+#include "Splash.h"
 #include "Config.h"
 #include "OledLevel.h"
 #include <LittleFS.h>
@@ -40,7 +41,7 @@ void Hardware::begin() {
   if(panel){oled.clearDisplay();oled.display();}
   brightness(config.brightness);
   canvas=new GFXcanvas16(128,64);if(!canvas||!canvas->getBuffer()){Serial.println("FATAL framebuffer");while(true)delay(1000);}
-  font.begin(*canvas);font.setFont(u8g2_font_6x13_t_cyrillic);font.setFontMode(1);canvas->fillScreen(0);text(0,13,"MeshMesh");flush();
+  drawSplash(*this);flush();
   for(auto& k:keys)pinMode(k.pin,INPUT_PULLUP);
   pinMode(pins::led,OUTPUT);digitalWrite(pins::led,!pins::ledOn);pinMode(pins::txLed,OUTPUT);digitalWrite(pins::txLed,!pins::ledOn);
   pinMode(pins::battery,INPUT);pinMode(pins::buzzer,OUTPUT);digitalWrite(pins::buzzer,LOW);

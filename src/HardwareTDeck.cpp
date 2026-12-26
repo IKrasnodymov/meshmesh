@@ -4,6 +4,7 @@
 // GPS: T-Deck Plus only.
 #include "Version.h"
 #include "Hardware.h"
+#include "Splash.h"
 #include "Config.h"
 #include "GpsProbe.h"
 #include "Storage.h"
@@ -61,8 +62,7 @@ void Hardware::begin() {
   display.init(240,320,SPI_MODE0);display.setSPISpeed(40000000);display.setRotation(3);display.fillScreen(0x0862);
   canvas=new GFXcanvas16(320,240); // in PSRAM
   if(!canvas || !canvas->getBuffer()) {Serial.println("FATAL framebuffer allocation");while(true) delay(1000);}
-  font.begin(*canvas);font.setFont(u8g2_font_6x13_t_cyrillic);font.setFontMode(1);
-  canvas->fillScreen(0x0862);text(14,38,MESHMM_FIRMWARE,0x07ff);text(14,65,"Starting T-Deck...");flush();brightness(config.brightness);
+  drawSplash(*this);flush();brightness(config.brightness);
   Wire.begin(pins::keyboardSda,pins::keyboardScl,100000);Wire.setTimeOut(20);
   // The keyboard controller boots after the ESP32; give it time before the first probe.
   for(int i=0;i<10&&!keyboardOk;i++){Wire.beginTransmission(uint8_t(pins::keyboardAddress));keyboardOk=Wire.endTransmission()==0;if(!keyboardOk)delay(50);}

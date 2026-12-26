@@ -3,6 +3,7 @@
 // The interface draws a 128x64 canvas (UiHeltec.cpp); this file puts it on the board's
 // screen, powers the peripherals and reads the button, battery and GPS.
 #include "Hardware.h"
+#include "Splash.h"
 #include "Config.h"
 #include "GpsProbe.h"
 #include "OledLevel.h"
@@ -175,12 +176,7 @@ void Hardware::begin() {
   if(eink::begin())panel=canvas;
   Serial.printf("E-ink %s\n",eink::model());
 #endif
-#if defined(MM_MIDRES)
-  font.begin(canvas->screen);
-#else
-  font.begin(*canvas);
-#endif
-  font.setFont(u8g2_font_6x13_t_cyrillic);font.setFontMode(1);canvas->fillScreen(0);text(0,13,"MeshMesh");flush();
+  drawSplash(*this);flush();
   pinMode(pins::button,INPUT_PULLUP);
   if(pins::adcEnable>=0){pinMode(pins::adcEnable,INPUT);delay(2);adcActive=!digitalRead(pins::adcEnable);output(pins::adcEnable,!adcActive);} // the enable level differs between Heltec revisions
 #if defined(MM_BOARD_HELTEC_E213)
