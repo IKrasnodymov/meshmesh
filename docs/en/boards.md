@@ -271,4 +271,4 @@ on the T096 the output power after the amplifier and reception (CTX), on a fakeT
 
 | Date | Board | Revision | Result |
 |---|---|---|---|
-| — | — | — | no reports yet |
+| 28 December 2026 | Heltec T114 | 0.35.0 or later | 923.125 MHz: messages with a stock node, a room server and a repeater through the stock MeshCore app (a user's report, PR #6) |
