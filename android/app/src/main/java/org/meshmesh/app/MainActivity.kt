@@ -52,6 +52,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import org.meshmesh.app.pack.Packing
 import org.meshmesh.app.api.MapStore
 import org.meshmesh.app.link.BleLink
 import org.meshmesh.app.link.UsbLink
@@ -520,6 +521,12 @@ class MainActivity : ComponentActivity() {
         /** Conversations read in notifications since the last call: {id: time of the last message}. */
         @android.webkit.JavascriptInterface fun takeReads(): String = Prefs(this@MainActivity).takeReads()
         @android.webkit.JavascriptInterface fun setAlerts(json: String) { Prefs(this@MainActivity).alerts = json }
+        /** The page's choice of compression per chat, and a text as it goes out in this mode: {"bytes", "text" as the history shows it}. */
+        @android.webkit.JavascriptInterface fun setPacking(json: String) { Prefs(this@MainActivity).packing = json }
+        @android.webkit.JavascriptInterface fun pack(text: String, mode: String): String {
+            val sent = Packing.pack(text, mode, System.currentTimeMillis() / 1000) { MeshService.mcmp(this@MainActivity) }
+            return JSONObject().put("bytes", sent.wire.encodeToByteArray().size).put("text", sent.shown).toString()
+        }
         @android.webkit.JavascriptInterface fun scan(kind: String) = runOnUiThread {
             when (kind) {
                 "ble" -> startBleScan()

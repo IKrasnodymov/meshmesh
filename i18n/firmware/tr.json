@@ -4209,15 +4209,15 @@
   "ru": "Покинуть канал",
   "text": "Kanaldan çık"
  },
- "6a8df395": {
-  "en": "Contact",
-  "ru": "Контакт",
-  "text": "Kişi"
- },
  "b4ff4ddb": {
   "en": "8 channels at most",
   "ru": "Не больше 8 каналов",
   "text": "En fazla 8 kanal"
+ },
+ "6a8df395": {
+  "en": "Contact",
+  "ru": "Контакт",
+  "text": "Kişi"
  },
  "34bbbe05": {
   "en": "Region saved",
@@ -4283,6 +4283,11 @@
   "en": "Open channel",
   "ru": "В канал",
   "text": "Kanala git"
+ },
+ "0f641ad4": {
+  "en": "Compressed (MCMP): open in the app",
+  "ru": "Сжато (MCMP): откройте в приложении",
+  "text": "Sıkıştırılmış (MCMP): uygulamada açın"
  },
  "914eb578": {
   "en": "Channel invitation: ",
@@ -4384,16 +4389,6 @@
   "ru": "32 hex-цифры или base64 (16 байт)",
   "text": "32 hex rakam veya base64 (16 bayt)"
  },
- "6625f431": {
-  "en": "Heard on air: ",
-  "ru": "Слышен в эфире: ",
-  "text": "Duyuldu: "
- },
- "c1174845": {
-  "en": "Same #name, same channel as in MeshCore apps",
-  "ru": "То же #имя — тот же канал, что в приложениях MeshCore",
-  "text": "Aynı #ad, MeshCore uygulamalarındaki aynı kanal"
- },
  "7a0b46f9": {
   "en": "Public channel of MeshCore",
   "ru": "Общий канал MeshCore",
@@ -4408,6 +4403,16 @@
   "en": "Hashtag channel",
   "ru": "Канал-хештег",
   "text": "Hashtag kanalı"
+ },
+ "6625f431": {
+  "en": "Heard on air: ",
+  "ru": "Слышен в эфире: ",
+  "text": "Duyuldu: "
+ },
+ "c1174845": {
+  "en": "Same #name, same channel as in MeshCore apps",
+  "ru": "То же #имя — тот же канал, что в приложениях MeshCore",
+  "text": "Aynı #ad, MeshCore uygulamalarındaki aynı kanal"
  },
  "a632f05f": {
   "en": "The key is made on this device",
@@ -6569,6 +6574,11 @@
   "ru": "Уже известно",
   "text": "Zaten biliniyor"
  },
+ "1613513b": {
+  "en": "invites you",
+  "ru": "зовёт играть",
+  "text": "davet ediyor"
+ },
  "1d3993e6": {
   "en": "afloat ",
   "ru": "целы ",
@@ -6583,16 +6593,6 @@
   "en": "OK: fire",
   "ru": "OK: огонь",
   "text": "OK: ateş"
- },
- "1613513b": {
-  "en": "invites you",
-  "ru": "зовёт играть",
-  "text": "davet ediyor"
- },
- "9c182680": {
-  "en": "Nodes: OK - invite",
-  "ru": "Узлы: OK - вызвать",
-  "text": "Düğümler: OK - davet"
  },
  "2a151dd6": {
   "en": "waiting for the answer",
@@ -6618,6 +6618,11 @@
   "en": "cancelled",
   "ru": "отменена",
   "text": "iptal"
+ },
+ "9c182680": {
+  "en": "Nodes: OK - invite",
+  "ru": "Узлы: OK - вызвать",
+  "text": "Düğümler: OK - davet"
  },
  "a778e220": {
   "en": "Shuffle fleet",
@@ -6653,6 +6658,36 @@
   "en": "Fleet placed again",
   "ru": "Флот расставлен заново",
   "text": "Filo yeniden dizildi"
+ },
+ "dbc2db80": {
+  "en": "OK: open  < >",
+  "ru": "OK: открыть  < >",
+  "text": "OK: aç  < >"
+ },
+ "bde1b411": {
+  "en": "hold: open",
+  "ru": "держ: открыть",
+  "text": "basılı: aç"
+ },
+ "d4fa9ef2": {
+  "en": "click +1 hold-menu",
+  "ru": "клик +1 держ-меню",
+  "text": "tık +1 basılı-menü"
+ },
+ "2a4aaf5e": {
+  "en": "click-next hold-menu",
+  "ru": "клик-далее держ-меню",
+  "text": "tık-ileri basılı-menü"
+ },
+ "a8a8a9c7": {
+  "en": "click-roll hold-menu",
+  "ru": "клик-бросок держ-меню",
+  "text": "tık-at basılı-menü"
+ },
+ "c48efc8e": {
+  "en": "click-next hold-send",
+  "ru": "клик-выбор держ-слать",
+  "text": "tık-seç basılı-gönder"
  },
  "dde5c0b7": {
   "en": "Radio TX error",
@@ -7918,36 +7953,6 @@
   "en": "  boot ",
   "ru": "  загр. ",
   "text": "  açılış "
- },
- "dbc2db80": {
-  "en": "OK: open  < >",
-  "ru": "OK: открыть  < >",
-  "text": "OK: aç  < >"
- },
- "bde1b411": {
-  "en": "hold: open",
-  "ru": "держ: открыть",
-  "text": "basılı: aç"
- },
- "d4fa9ef2": {
-  "en": "click +1 hold-menu",
-  "ru": "клик +1 держ-меню",
-  "text": "tık +1 basılı-menü"
- },
- "2a4aaf5e": {
-  "en": "click-next hold-menu",
-  "ru": "клик-далее держ-меню",
-  "text": "tık-ileri basılı-menü"
- },
- "a8a8a9c7": {
-  "en": "click-roll hold-menu",
-  "ru": "клик-бросок держ-меню",
-  "text": "tık-at basılı-menü"
- },
- "c48efc8e": {
-  "en": "click-next hold-send",
-  "ru": "клик-выбор держ-слать",
-  "text": "tık-seç basılı-gönder"
  },
  "a6f65ca6": {
   "en": "No storage: menu",

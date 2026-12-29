@@ -42,6 +42,7 @@ void chatLeft(){
 }
 // A link in a bubble reads as an invitation.
 String bubbleText(const ChatMessage& m){
+ if(compressedText(m.text))return t("Compressed (MCMP): open in the app","Сжато (MCMP): откройте в приложении");
  String name;uint8_t key[16];if(!channels::parseLink(m.text,name,key))return m.text;
  bool in=meshRadio.channel(channels::idOf(key))!=nullptr;
  return t("Channel invitation: ","Приглашение в канал: ")+name+"\n"+(in?t("you are in it","вы в нём"):t("<- join","<- вступить"));

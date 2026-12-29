@@ -36,6 +36,7 @@ MeshRadio meshRadio;
 namespace appLink {
 void contactMessage(const ContactInfo& from,const mesh::Packet* packet,uint32_t stamp,const char* text);
 void channelMessage(int index,const mesh::Packet* packet,uint32_t stamp,const char* text);
+void channelData(int index,const mesh::Packet* packet,uint16_t type,const uint8_t* data,size_t size); // GRP_DATA for the app
 void advert(const ContactInfo& c,bool added,uint8_t pathLen,const uint8_t* path);
 void keyEvent(uint8_t code,const uint8_t* key); // path updated, contact deleted
 void cliMessage(const ContactInfo& from,const mesh::Packet* packet,uint32_t stamp,const char* text);
@@ -162,7 +163,7 @@ class MeshCoreBackend:public BaseChatMesh {
  struct ReceivedId{uint64_t source=0;uint32_t stamp=0,hash=0;} received[128];unsigned nextReceived=0;
  bool duplicate(uint64_t source,uint32_t stamp,const char* text){uint32_t hash;mesh::Utils::sha256((uint8_t*)&hash,4,(const uint8_t*)text,strlen(text));for(const auto& r:received)if(r.source==source&&r.stamp==stamp&&r.hash==hash)return true;received[nextReceived]={source,stamp,hash};nextReceived=(nextReceived+1)%128;return false;}
  // True for a chat message kept in the history (not a copy, a chess command or a malformed text).
- bool receiveMessage(uint64_t source,uint64_t dest,uint32_t stamp,const char* name,const char* text,const mesh::Packet* packet,uint8_t hops){size_t n=strnlen(text,MAX_TEXT_LEN+1);if(!n||n>MAX_TEXT_LEN||!meshmesh::validUtf8((const uint8_t*)text,n)){owner.rejected++;return false;}if(duplicate(source,stamp,text))return false;for(unsigned i=0;i<owner.historyCount;i++){const auto& old=owner.history[i];if(old.protocol==2&&!old.outgoing&&old.source==source&&old.session==stamp&&!strcmp(old.text,text))return false;}
+ bool receiveMessage(uint64_t source,uint64_t dest,uint32_t stamp,const char* name,const char* text,const mesh::Packet* packet,uint8_t hops){size_t n=strnlen(text,sizeof(ChatMessage::text));if(!n||n>=sizeof(ChatMessage::text)||!meshmesh::validUtf8((const uint8_t*)text,n)){owner.rejected++;return false;}if(duplicate(source,stamp,text))return false;for(unsigned i=0;i<owner.historyCount;i++){const auto& old=owner.history[i];if(old.protocol==2&&!old.outgoing&&old.source==source&&old.session==stamp&&!strcmp(old.text,text))return false;}
   // Chess commands come only from direct messages of keyed contacts, never from the channel.
   if(!channels::isChannel(dest)&&(chessNet.receive(source,name,text)||duels.receive(source,name,text)||tour::net.receive(source,name,text)||ledger::exchange.receive(source,name,text)||dicer.receive(source,name,text)))return false;
  ChatMessage m;m.source=source;m.destination=dest;m.timestamp=uint32_t(time(nullptr));m.session=stamp;m.route=packet->isRouteFlood()?ChatMessage::RouteFlood:ChatMessage::RouteDirect;m.hops=hops;
@@ -255,6 +256,22 @@ class MeshCoreBackend:public BaseChatMesh {
   uint8_t hash[32];mesh::Utils::sha256(hash,32,(const uint8_t*)name.c_str(),name.length());uint64_t source=aliasOf(hash);
   // Channel sender names are unverified; never turn them into keyed contacts.
   if(receiveMessage(source,dest,stamp,name.c_str(),split?split+2:text,packet,packet->isRouteFlood()?packet->getPathHashCount():255))appLink::channelMessage(owner.channelIndex(dest),packet,stamp,text);
+ }
+ // MCMP v3 in the binary envelope of MCO Advanced (type 0x0120: length and name of the sender, 0x20, body): kept in the
+ // history as the text form of the same message, "mcmp3:" and the body in basE91.
+ void compressedMessage(const mesh::GroupChannel& channel,const mesh::Packet* packet,const uint8_t* data,size_t size){
+  size_t name=size?data[0]:0;if(name>127||name+7>size||data[1+name]!=0x20||(data[2+name]&~7)||!meshmesh::validUtf8(data+1,name))return;
+  const uint8_t* body=data+2+name;size-=2+name;uint32_t stamp;memcpy(&stamp,body+1,4);
+  char sender[128],text[sizeof(ChatMessage::text)]="mcmp3:";memcpy(sender,data+1,name);sender[name]=0;size_t n=6;uint32_t bits=0;unsigned held=0;
+  static const char digits[]="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,./:;<=>?@[]^_`{|}~\"";
+  for(size_t i=0;i<size;i++){bits|=uint32_t(body[i])<<held;held+=8;if(held<=13)continue;
+   unsigned width=(bits&8191)>88?13:14,v=bits&((1u<<width)-1);bits>>=width;held-=width;if(n+5>sizeof(text))return;text[n++]=digits[v%91];text[n++]=digits[v/91];}
+  if(held){text[n++]=digits[bits%91];if(held>7||bits>90)text[n++]=digits[bits/91];}text[n]=0;
+  uint8_t hash[8];mesh::Utils::sha256(hash,8,(const uint8_t*)sender,name);
+  receiveMessage(aliasOf(hash),::channels::idOf(channel.secret),stamp,name?sender:"?",text,packet,packet->isRouteFlood()?packet->getPathHashCount():255);
+ }
+ void onChannelDataRecv(const mesh::GroupChannel& channel,mesh::Packet* packet,uint16_t type,const uint8_t* data,size_t size) override{
+  if(type==0x0120)compressedMessage(channel,packet,data,size);appLink::channelData(channelOf(channel),packet,type,data,size);
  }
  void logRxRaw(float snr,float rssi,const uint8_t raw[],int len) override{appLink::heard(snr,rssi,raw,len);}
  uint8_t onContactRequest(const ContactInfo&,uint32_t,const uint8_t*,uint8_t,uint8_t*) override{return 0;}
@@ -448,6 +465,31 @@ void MeshRadio::flush(){if(core)core->flush();meshServer.flush();saveTick(true);
 void MeshRadio::sleep(){if(ready)radio.sleep();ready=false;}
 void MeshRadio::cancelPending(){for(auto& p:pending){if(p.active)failed(p);p.again=0;}while(corePool.getOutboundTotal()){auto* packet=corePool.removeOutboundByIdx(0);corePool.free(packet);}}
 namespace {uint32_t recalAt=0;bool recalFailed=false;}
+bool radioRxBoostAdjustable(){
+#if defined(MM_RADIO_SX1276) || defined(MM_BOARD_STATION_G2)
+ return false;
+#else
+ return true;
+#endif
+}
+bool radioLnaAdjustable(){
+#if defined(MM_HELTEC_V4)
+ extern int heltecFemTx;return heltecFemTx==5; // KCT8103L (V4.3, R8); the GC1109 of V4.2 keeps its LNA on in receive
+#elif defined(MM_BOARD_T096)
+ return true;
+#else
+ return false;
+#endif
+}
+#if defined(MM_HELTEC_V4) || defined(MM_BOARD_T096)
+// CTX of the front end: HIGH while transmitting. Receiving with CTX LOW goes through the LNA; with the KCT8103L,
+// CTX HIGH in receive bypasses it (LoRaFEMControl of MeshCore), so the bypass keeps it HIGH in every mode.
+static void frontEnd(int ctx){
+ if(!radioLnaAdjustable()||config.lna){meshRadio.radio.setRfSwitchPins(RADIOLIB_NC,ctx);return;}
+ static const Module::RfSwitchMode_t bypass[]={{Module::MODE_IDLE,{LOW,HIGH}},{Module::MODE_RX,{LOW,HIGH}},{Module::MODE_TX,{LOW,HIGH}},END_OF_MODE_TABLE};
+ const uint32_t switchPins[Module::RFSWITCH_MAX_PINS]={RADIOLIB_NC,uint32_t(ctx),RADIOLIB_NC,RADIOLIB_NC,RADIOLIB_NC};meshRadio.radio.setRfSwitchTable(switchPins,bypass);
+}
+#endif
 bool MeshRadio::applyConfig(){
  if(transmitting)return false;netfind::cancel();tuned=RadioProfile();cancelPending();return startRadio(false);
 }
@@ -467,9 +509,9 @@ bool MeshRadio::startRadio(bool quiet){
 #endif
  if(ready){
 #if defined(MM_HELTEC_V4)
- extern int heltecFemTx;radio.setRfSwitchPins(RADIOLIB_NC,heltecFemTx);
+ extern int heltecFemTx;frontEnd(heltecFemTx);
 #elif defined(MM_BOARD_T096)
- radio.setCurrentLimit(140);radio.setRfSwitchPins(RADIOLIB_NC,pins::femTx); // KCT8103L CTX: HIGH while transmitting
+ radio.setCurrentLimit(140);frontEnd(pins::femTx);
 #elif defined(MM_RADIO_SX1276)
  radio.setCurrentLimit(120);radio.setCRC(true);
 #elif defined(MM_RADIO_SX1262)
@@ -480,7 +522,7 @@ bool MeshRadio::startRadio(bool quiet){
 #endif
  // Station G2: its LNA saturates with the boosted gain (MeshCore keeps it off on this board).
 #if !defined(MM_RADIO_SX1276) && !defined(MM_BOARD_STATION_G2)
- radio.setRxBoostedGainMode(true);
+ radio.setRxBoostedGainMode(config.rxBoost);
 #endif
  #if defined(MM_RX_PATCH) && !defined(MM_UI_PREVIEW)
  radio.patchReceiver();

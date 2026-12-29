@@ -72,8 +72,15 @@ class RateLimiter {
   bool allow(uint32_t now){if(now<start+secs){count++;return count<=maximum;}start=now;count=1;return true;}
 };
 
+// "set radio.rxgain" and "set radio.fem.rxgain" of the CLI change config.rxBoost and config.lna; the radio takes them
+// once it is free (the CLI reply goes first).
+static bool frontEndDue=false;
+static bool setFrontEnd(bool& field,bool on){if(field!=on){field=on;config.save();frontEndDue=true;}return true;}
 class DeviceBoard:public mesh::MainBoard {
  public:
+  bool canControlLoRaFemLna() const override{return radioLnaAdjustable();}
+  bool isLoRaFemLnaEnabled() const override{return config.lna;}
+  bool setLoRaFemLnaEnabled(bool on) override{return radioLnaAdjustable()&&setFrontEnd(config.lna,on);}
   uint16_t getBattMilliVolts() override{return hardware.batteryMv;}
   float getMCUTemperature() override{return temperatureRead();}
   const char* getManufacturerName() const override{return MM_BOARD_NAME;}
@@ -264,12 +271,12 @@ class ServerMesh:public mesh::Mesh,public CommonCLICallbacks {
     prefs.loop_detect=LOOP_DETECT_MINIMAL; // as stock 1.18; a saved setting stays
     prefs.advert_interval=60;prefs.flood_advert_interval=47;prefs.flood_max=64;prefs.flood_max_unscoped=64;prefs.flood_max_advert=8;
     prefs.bridge_enabled=0;prefs.bridge_delay=500;prefs.bridge_baud=115200;prefs.bridge_channel=1;
-    prefs.advert_loc_policy=ADVERT_LOC_PREFS;prefs.radio_fem_rxgain=1;
+    prefs.advert_loc_policy=ADVERT_LOC_PREFS;
     memset(defaultScope.key,0,sizeof(defaultScope.key));loadFromConfig();
   }
   virtual ~ServerMesh(){}
   virtual void flush(){if(dirtyContactsExpiry){saveAcl();dirtyContactsExpiry=0;}}
-  void loadFromConfig(){strlcpy(prefs.node_name,config.name,sizeof(prefs.node_name));prefs.freq=config.frequency;prefs.bw=config.bandwidth;prefs.sf=config.sf;prefs.cr=config.cr;prefs.tx_power_dbm=config.power;prefs.gps_enabled=config.gps;prefs.path_hash_mode=config.pathHash-1;}
+  void loadFromConfig(){strlcpy(prefs.node_name,config.name,sizeof(prefs.node_name));prefs.freq=config.frequency;prefs.bw=config.bandwidth;prefs.sf=config.sf;prefs.cr=config.cr;prefs.tx_power_dbm=config.power;prefs.gps_enabled=config.gps;prefs.path_hash_mode=config.pathHash-1;prefs.rx_boosted_gain=config.rxBoost;prefs.radio_fem_rxgain=config.lna;}
   virtual void begin(){
     mesh::Mesh::begin();
     bool fresh=!fs->exists("/prefs.json")&&!fs->exists("/com_prefs");
@@ -319,6 +326,7 @@ class ServerMesh:public mesh::Mesh,public CommonCLICallbacks {
     // Temporary radio parameters ("tempradio"): applied after the CLI reply is out, reverted when they expire.
     if(setRadioAt&&millisHasNowPassed(setRadioAt)&&!meshRadio.busy()){Config saved=config;config.frequency=pendingFreq;config.bandwidth=pendingBw;config.sf=pendingSf;config.cr=pendingCr;if(meshRadio.applyConfig())setRadioAt=0;config=saved;}
     if(revertRadioAt&&!setRadioAt&&millisHasNowPassed(revertRadioAt)&&!meshRadio.busy()&&meshRadio.applyConfig())revertRadioAt=0;
+    if(frontEndDue&&!setRadioAt&&!meshRadio.busy()&&meshRadio.applyConfig())frontEndDue=false;
     if(dirtyContactsExpiry&&millisHasNowPassed(dirtyContactsExpiry)){saveAcl();dirtyContactsExpiry=0;}
     uint32_t t=millis();uptimeMillis+=t-lastMillis;lastMillis=t;
   }
@@ -333,6 +341,7 @@ class ServerMesh:public mesh::Mesh,public CommonCLICallbacks {
   void setLoggingOn(bool enable) override{logging=enable;}
   void eraseLogFile() override{fs->remove(packetLog);}
   void dumpLogFile() override{File f=fs->open(packetLog);if(!f)return;while(f.available()){int c=f.read();if(c<0)break;Serial.print(char(c));}f.close();}
+  bool setRxBoostedGain(bool on) override{return radioRxBoostAdjustable()&&setFrontEnd(config.rxBoost,on);}
   void setTxPower(int8_t dbm) override{if(dbm>=0&&dbm<=MM_MAX_POWER&&dbm==config.power)meshRadio.radio.setOutputPower(dbm);}
   void formatNeighborsReply(char* reply) override{strcpy(reply,"not supported");}
   void formatStatsReply(char* reply) override{sprintf(reply,"{\"battery_mv\":%u,\"uptime_secs\":%u,\"errors\":%u,\"queue_len\":%u}",board.getBattMilliVolts(),unsigned(_ms->getMillis()/1000),_err_flags,_mgr->getOutboundTotal());}

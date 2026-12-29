@@ -22,6 +22,11 @@ using DeviceRadio=SX1276;
 #else
 using DeviceRadio=LR1110;
 #endif
+// Receiver gain settings this board can change (config.rxBoost, config.lna).
+bool radioRxBoostAdjustable();
+bool radioLnaAdjustable();
+// A text compressed with MCMP (docs/channels.md): the phone app opens it, a screen only names it.
+inline bool compressedText(const char* text){return !strncmp(text,"mcmp3:",6)||!strncmp(text,"mcmp2:",6);}
 class MeshCoreBackend;
 class MeshCoreRadioAdapter;
 struct CompanionCore;
@@ -30,7 +35,7 @@ struct RegionAccess;
 struct ChatMessage {
   uint64_t source=0,destination=meshmesh::Broadcast;
   uint32_t session=0,id=0,timestamp=0;
-  char name[25]={},text[161]={};
+  char name[25]={},text[212]={}; // an own or plain one is up to 160 bytes; a compressed one from a channel datagram is longer (compressedText)
   bool outgoing=false;
   uint8_t protocol=2; // 1: archived MM/1; 2: MeshCore
   bool game=false;    // a chess command: sent like a message, kept out of the chat history

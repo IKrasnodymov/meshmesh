@@ -124,7 +124,7 @@ CONFIG = {
     'name': 'M9', 'frequency': 869.618, 'bandwidth': 62.5, 'sf': 8, 'cr': 8, 'power': 14, 'hops': 3, 'path_hash': 2,
     'relay': False, 'gps': True, 'sound': True, 'battery_volts': False, 'lang': 'en', 'russian': False, 'brightness': 180,
     'auto_lock': 120, 'dim_after': 30, 'lock_details': False, 'notify_led': 1, 'notify_wake': 1, 'notify_popup': 1,
-    'notify_failed': True, 'notify_words': '', 'utc_offset': 120, 'region': '', 'net_auto': True, 'channel_retry': True,
+    'notify_failed': True, 'notify_words': '', 'utc_offset': 120, 'region': '', 'net_auto': True, 'channel_retry': True, 'rx_boost': True,
     'apps': 'chats quick nodes nav map radar wardrive people {games chess checkers sea pet dice solitaire} connect health settings',
 }
 CHANNELS = {'max': 8, 'channels': [

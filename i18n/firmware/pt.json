@@ -4209,15 +4209,15 @@
   "ru": "Покинуть канал",
   "text": "Sair do canal"
  },
- "6a8df395": {
-  "en": "Contact",
-  "ru": "Контакт",
-  "text": "Contato"
- },
  "b4ff4ddb": {
   "en": "8 channels at most",
   "ru": "Не больше 8 каналов",
   "text": "No máximo 8 canais"
+ },
+ "6a8df395": {
+  "en": "Contact",
+  "ru": "Контакт",
+  "text": "Contato"
  },
  "34bbbe05": {
   "en": "Region saved",
@@ -4283,6 +4283,11 @@
   "en": "Open channel",
   "ru": "В канал",
   "text": "Ir ao canal"
+ },
+ "0f641ad4": {
+  "en": "Compressed (MCMP): open in the app",
+  "ru": "Сжато (MCMP): откройте в приложении",
+  "text": "Comprimido (MCMP): abra no app"
  },
  "914eb578": {
   "en": "Channel invitation: ",
@@ -4384,16 +4389,6 @@
   "ru": "32 hex-цифры или base64 (16 байт)",
   "text": "32 dígitos hex ou base64 (16 bytes)"
  },
- "6625f431": {
-  "en": "Heard on air: ",
-  "ru": "Слышен в эфире: ",
-  "text": "Ouvido no ar: "
- },
- "c1174845": {
-  "en": "Same #name, same channel as in MeshCore apps",
-  "ru": "То же #имя — тот же канал, что в приложениях MeshCore",
-  "text": "Mesmo #nome, mesmo canal dos apps MeshCore"
- },
  "7a0b46f9": {
   "en": "Public channel of MeshCore",
   "ru": "Общий канал MeshCore",
@@ -4408,6 +4403,16 @@
   "en": "Hashtag channel",
   "ru": "Канал-хештег",
   "text": "Canal hashtag"
+ },
+ "6625f431": {
+  "en": "Heard on air: ",
+  "ru": "Слышен в эфире: ",
+  "text": "Ouvido no ar: "
+ },
+ "c1174845": {
+  "en": "Same #name, same channel as in MeshCore apps",
+  "ru": "То же #имя — тот же канал, что в приложениях MeshCore",
+  "text": "Mesmo #nome, mesmo canal dos apps MeshCore"
  },
  "a632f05f": {
   "en": "The key is made on this device",
@@ -6569,6 +6574,11 @@
   "ru": "Уже известно",
   "text": "Já se sabe"
  },
+ "1613513b": {
+  "en": "invites you",
+  "ru": "зовёт играть",
+  "text": "convida você"
+ },
  "1d3993e6": {
   "en": "afloat ",
   "ru": "целы ",
@@ -6583,16 +6593,6 @@
   "en": "OK: fire",
   "ru": "OK: огонь",
   "text": "OK: fogo"
- },
- "1613513b": {
-  "en": "invites you",
-  "ru": "зовёт играть",
-  "text": "convida você"
- },
- "9c182680": {
-  "en": "Nodes: OK - invite",
-  "ru": "Узлы: OK - вызвать",
-  "text": "Nós: OK - convidar"
  },
  "2a151dd6": {
   "en": "waiting for the answer",
@@ -6618,6 +6618,11 @@
   "en": "cancelled",
   "ru": "отменена",
   "text": "cancelada"
+ },
+ "9c182680": {
+  "en": "Nodes: OK - invite",
+  "ru": "Узлы: OK - вызвать",
+  "text": "Nós: OK - convidar"
  },
  "a778e220": {
   "en": "Shuffle fleet",
@@ -6653,6 +6658,36 @@
   "en": "Fleet placed again",
   "ru": "Флот расставлен заново",
   "text": "Frota reposicionada"
+ },
+ "dbc2db80": {
+  "en": "OK: open  < >",
+  "ru": "OK: открыть  < >",
+  "text": "OK: abrir  < >"
+ },
+ "bde1b411": {
+  "en": "hold: open",
+  "ru": "держ: открыть",
+  "text": "seg.: abrir"
+ },
+ "d4fa9ef2": {
+  "en": "click +1 hold-menu",
+  "ru": "клик +1 держ-меню",
+  "text": "toque +1 segure-menu"
+ },
+ "2a4aaf5e": {
+  "en": "click-next hold-menu",
+  "ru": "клик-далее держ-меню",
+  "text": "clique-próx seg-menu"
+ },
+ "a8a8a9c7": {
+  "en": "click-roll hold-menu",
+  "ru": "клик-бросок держ-меню",
+  "text": "toque-rolar segure-menu"
+ },
+ "c48efc8e": {
+  "en": "click-next hold-send",
+  "ru": "клик-выбор держ-слать",
+  "text": "toque-escolher segure-enviar"
  },
  "dde5c0b7": {
   "en": "Radio TX error",
@@ -7918,36 +7953,6 @@
   "en": "  boot ",
   "ru": "  загр. ",
   "text": "  boot "
- },
- "dbc2db80": {
-  "en": "OK: open  < >",
-  "ru": "OK: открыть  < >",
-  "text": "OK: abrir  < >"
- },
- "bde1b411": {
-  "en": "hold: open",
-  "ru": "держ: открыть",
-  "text": "seg.: abrir"
- },
- "d4fa9ef2": {
-  "en": "click +1 hold-menu",
-  "ru": "клик +1 держ-меню",
-  "text": "toque +1 segure-menu"
- },
- "2a4aaf5e": {
-  "en": "click-next hold-menu",
-  "ru": "клик-далее держ-меню",
-  "text": "clique-próx seg-menu"
- },
- "a8a8a9c7": {
-  "en": "click-roll hold-menu",
-  "ru": "клик-бросок держ-меню",
-  "text": "toque-rolar segure-menu"
- },
- "c48efc8e": {
-  "en": "click-next hold-send",
-  "ru": "клик-выбор держ-слать",
-  "text": "toque-escolher segure-enviar"
  },
  "a6f65ca6": {
   "en": "No storage: menu",

@@ -64,6 +64,7 @@ int main(int argc,char** argv){
     else if(c=="sf"){int n;in>>n;config.sf=n;std::cout<<"ok "<<meshRadio.applyConfig()<<"\n";}
     else if(c=="hello")std::cout<<"ok "<<meshRadio.sendHello()<<"\n";
     else if(c=="text"){std::string to,text;in>>to;std::getline(in,text);text.erase(0,1);uint64_t id=to=="public"?meshRadio.channelList[0].id:strtoull(to.c_str(),nullptr,16);std::cout<<"ok "<<meshRadio.sendMessage(text.c_str(),id)<<" "<<meshRadio.event.c_str()<<"\n";}
+    else if(c=="frame"){std::string h;in>>h;std::vector<uint8_t> f;for(size_t i=0;i+1<h.size();i+=2)f.push_back(uint8_t(strtoul(h.substr(i,2).c_str(),nullptr,16)));if(!f.empty())companion::command(f.data(),f.size(),companion::LinkUsb);uint8_t b[companion::MaxFrame];while(size_t n=companion::next(b,companion::LinkUsb))std::cout<<"frame "<<hex(std::vector<uint8_t>(b,b+n))<<"\n";}
     else if(c=="resend"){uint32_t id;in>>id;const ChatMessage* m=meshRadio.find(id,config.bootCounter);std::cout<<"ok "<<(m&&meshRadio.resend(*m))<<"\n";}
     else if(c=="status"){StaticJsonDocument<512> d;d["rx"]=meshRadio.rxCount;d["tx"]=meshRadio.txCount;d["rejected"]=meshRadio.rejected;d["relayed"]=meshRadio.relayed;d["peers"]=meshRadio.peerCount;d["waits"]=meshRadio.txWaits;d["stale"]=meshRadio.staleFlags;d["cut"]=meshRadio.radio.cutOff;d["missed"]=meshRadio.radio.missed;
       JsonObject paths=d.createNestedObject("paths");for(unsigned i=0;i<meshRadio.peerCount;i++)paths[String(meshRadio.peers[i].name)]=meshRadio.peers[i].pathLength;String s;serializeJson(d,s);std::cout<<s.c_str()<<"\n";}

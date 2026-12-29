@@ -44,6 +44,9 @@ struct Config {
   bool netAuto=true; // the network search runs by itself near a catalogue place with other profiles (NetFind.h)
   bool flip=false; // the picture turned by 180 degrees (boards with MM_FLIP)
   bool channelRetry=true; // a channel message no repeater was heard passing on is sent once more (MeshRadio.h)
+  // Receiver gain: the transceiver's boosted gain (SX126x/LR11x0) and the front end's LNA where firmware can bypass it
+  // (KCT8103L: Heltec V4.3, T096). Off helps a node overloaded by strong neighbours; both on by default, as in MeshCore.
+  bool rxBoost=true,lna=true;
   bool doubleBack=false; // one-button boards: a double click steps back (single clicks then wait for a second one)
   RadioProfile radio() const {RadioProfile r;r.frequency=frequency;r.bandwidth=bandwidth;r.sf=sf;r.cr=cr;return r;}
   void setRadio(const RadioProfile& r){frequency=r.frequency;bandwidth=r.bandwidth;sf=r.sf;cr=r.cr;}

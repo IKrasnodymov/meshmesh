@@ -1,8 +1,11 @@
 // MeshCore companion protocol (include/Companion.h), included at the end of MeshRadio.cpp: the frames of
 // examples/companion_radio/MyMesh.cpp, MeshCore companion-v1.17.1 (MIT), over this node's contacts, channels
 // and history, with logins to repeaters and rooms, their CLI, status, telemetry, room posts, path trace and path
-// discovery, region scopes (the session's, the default) and zero-hop control data (node discovery). Not here: raw
-// data, signing and the private key; those commands answer "unsupported".
+// discovery, region scopes (the session's, the default), zero-hop control data (node discovery), channel datagrams
+// (GRP_DATA: compressed text and pictures of MCO apps), raw packets and signing. Not here: raw data and the private key;
+// those commands answer "unsupported".
+#include <memory>
+#include <new>
 #include "App.h"
 #include "Version.h"
 namespace {
@@ -10,15 +13,15 @@ enum:uint8_t {CmdAppStart=1,CmdSendText,CmdSendChannelText,CmdGetContacts,CmdGet
  CmdSyncNext,CmdSetRadio,CmdSetPower,CmdResetPath,CmdSetPosition,CmdRemoveContact,CmdShareContact,CmdExportContact,CmdImportContact,CmdReboot,
  CmdBattery,CmdSetTuning,CmdDeviceQuery,CmdExportKey,CmdImportKey,CmdSendRaw,CmdLogin,CmdStatusReq,CmdHasConnection,CmdLogout,CmdContactByKey,
  CmdGetChannel,CmdSetChannel,CmdSignStart,CmdSignData,CmdSignFinish,CmdTrace,CmdTelemetryReq=39,CmdCustomVars,CmdGetAdvertPath=42,CmdGetTuning,CmdBinaryReq=50,CmdPathDiscovery=52,CmdSetScope=54,CmdControlData,CmdStats,CmdAnonReq,CmdSetAutoAdd=58,CmdGetAutoAdd=59,CmdSetPathHashMode=61,
- CmdSetDefaultScope=63,CmdGetDefaultScope};
+ CmdSendChannelData=62,CmdSetDefaultScope,CmdGetDefaultScope,CmdSendRawPacket};
 enum:uint8_t {RespOk,RespErr,RespContactsStart,RespContact,RespContactsEnd,RespSelfInfo,RespSent,RespContactMsgOld,RespChannelMsgOld,RespTime,
- RespNoMore,RespExport,RespBattery,RespDeviceInfo,RespDisabled=15,RespContactMsg,RespChannelMsg,RespChannelInfo,RespCustomVars=21,
- RespAdvertPath,RespTuning,RespStats,RespAutoAdd,RespDefaultScope=28};
+ RespNoMore,RespExport,RespBattery,RespDeviceInfo,RespDisabled=15,RespContactMsg,RespChannelMsg,RespChannelInfo,RespSignStart,RespSignature,RespCustomVars,
+ RespAdvertPath,RespTuning,RespStats,RespAutoAdd,RespChannelData=27,RespDefaultScope};
 enum:uint8_t {PushAdvert=0x80,PushSendConfirmed=0x82,PushMsgWaiting=0x83,PushLoginOk=0x85,PushLoginFail,PushStatus,PushHeard=0x88,PushTrace,PushNewAdvert,PushTelemetry,PushBinary,PushDiscovery,PushControl};
 enum:uint8_t {TextPlain=0,TextCli=1,TextSigned=2};
 constexpr uint8_t RequestTelemetry=0x03; // REQ_TYPE_GET_TELEMETRY_DATA of the companion
 enum:uint8_t {ErrUnsupported=1,ErrNotFound,ErrTableFull,ErrBadState,ErrFileIo,ErrIllegalArg};
-constexpr uint8_t ProtocolVersion=10; // the frames of version 10; later commands answer "unsupported"
+constexpr uint8_t ProtocolVersion=13; // the frames of version 13 (stock companion 1.17.1); later commands answer "unsupported"
 }
 struct CompanionCore {
  struct Frame {uint8_t length=0;uint8_t data[companion::MaxFrame];};
@@ -55,14 +58,14 @@ struct CompanionCore {
  void send(){if(outCount>=6)return;auto& o=out[(outHead+outCount++)%6];o.length=n;memcpy(o.data,f,n);}
  void ok(){start(RespOk);send();}
  void err(uint8_t code){start(RespErr);u8(code);send();}
- void clearLink(){outHead=outCount=0;listing=false;scope=0;}
+ void clearLink(){outHead=outCount=0;listing=false;scope=0;signing.reset();}
  void contactFrame(uint8_t code,const ContactInfo& c){
   start(code);put(c.id.pub_key,32);u8(c.type);u8(c.flags);u8(c.out_path_len);put(c.out_path,MAX_PATH_SIZE);field(c.name,32);
   u32(c.last_advert_timestamp);u32(c.gps_lat);u32(c.gps_lon);u32(c.lastmod);
  }
  // A received message waits in the inbox; a full one drops its oldest channel message, else the oldest.
  void keep(){
-  if(inCount==12){unsigned drop=0;for(unsigned i=0;i<inCount;i++){uint8_t c=inbox[(inHead+i)%12].data[0];if(c==RespChannelMsg||c==RespChannelMsgOld){drop=i;break;}}
+  if(inCount==12){unsigned drop=0;for(unsigned i=0;i<inCount;i++){uint8_t c=inbox[(inHead+i)%12].data[0];if(c==RespChannelMsg||c==RespChannelMsgOld||c==RespChannelData){drop=i;break;}}
    for(unsigned i=drop;i+1<inCount;i++)inbox[(inHead+i)%12]=inbox[(inHead+i+1)%12];inCount--;}
   auto& m=inbox[(inHead+inCount++)%12];m.length=n;memcpy(m.data,f,n);
   if(link){start(PushMsgWaiting);send();}
@@ -72,6 +75,38 @@ struct CompanionCore {
   if(appVersion>=3||!link){start(channel?RespChannelMsg:RespContactMsg);u8(uint8_t(int8_t(packet->getSNR()*4)));u8(0);u8(0);}else start(channel?RespChannelMsgOld:RespContactMsgOld);
   if(channel)u8(index);else put(who,6);
   u8(packet->isRouteFlood()?packet->path_len:0xFF);u8(type);u32(stamp);if(extra)put(extra,4);put(text,strlen(text));keep();
+ }
+ // A channel datagram (onChannelDataRecv of the stock companion): type, then the app's bytes as they came.
+ void channelData(int index,const mesh::Packet* packet,uint16_t type,const uint8_t* data,size_t size){
+  if(index<0||9+size>companion::MaxFrame)return;
+  start(RespChannelData);u8(uint8_t(int8_t(packet->getSNR()*4)));u8(0);u8(0);u8(index);u8(packet->isRouteFlood()?packet->path_len:0xFF);u16(type);u8(size);put(data,size);keep();
+ }
+ // A channel datagram of the app: flood (path 0xFF) or along the given path, as in stock MeshCore; no ACK.
+ void sendChannelData(const uint8_t* frame,size_t len){
+  uint8_t index=frame[1],pathLen=frame[2],path[MAX_PATH_SIZE];size_t i=3;
+  if(pathLen!=OUT_PATH_UNKNOWN){if(!mesh::Packet::isValidPathLen(pathLen)){err(ErrIllegalArg);return;}size_t bytes=(pathLen&63)*((pathLen>>6)+1);
+   if(i+bytes>len){err(ErrIllegalArg);return;}i+=mesh::Packet::writePath(path,frame+i,pathLen);}
+  if(i+2>len){err(ErrIllegalArg);return;}
+  uint16_t type=frame[i]|uint16_t(frame[i+1])<<8;i+=2;int size=int(len-i);
+  auto& r=meshRadio;ChannelDetails ch;
+  if(index>=r.channelCount||!core()->getChannel(index,ch)){err(ErrNotFound);return;}
+  if(!type||size>MAX_GROUP_DATA_LENGTH){err(ErrIllegalArg);return;}
+  if(!r.ready){err(ErrBadState);return;}
+  if(core()->sendGroupData(ch.channel,path,pathLen,type,frame+i,size))ok();else err(ErrTableFull);
+ }
+ // The app's bytes signed with this node's key (stock takes up to 8 KB; the texts of MCMP apps are a few hundred bytes).
+ static constexpr size_t SignMax=2048;std::unique_ptr<uint8_t[]> signing;size_t signLen=0;
+ void sign(const uint8_t* frame,size_t len){
+  if(frame[0]==CmdSignStart){signing.reset(new(std::nothrow) uint8_t[SignMax]);signLen=0;if(!signing){err(ErrTableFull);return;}start(RespSignStart);u8(0);u32(SignMax);send();return;}
+  if(!signing){err(ErrBadState);return;}
+  if(frame[0]==CmdSignData){if(signLen+len-1>SignMax){err(ErrTableFull);return;}memcpy(signing.get()+signLen,frame+1,len-1);signLen+=len-1;ok();return;}
+  start(RespSignature);core()->self_id.sign(f+1,signing.get(),signLen);n=1+SIGNATURE_SIZE;signing.reset();send();
+ }
+ // A whole packet made by the app (CMD_SEND_RAW_PACKET): priority, then the packet as on air.
+ void sendRawPacket(const uint8_t* frame,size_t len){
+  if(!meshRadio.ready){err(ErrBadState);return;}
+  auto* d=core();mesh::Packet* p=d->obtainNewPacket();if(!p){err(ErrTableFull);return;}
+  if(d->tryParsePacket(p,frame+2,len-2)){d->sendPacket(p,frame[1],0);ok();}else{d->releasePacket(p);err(ErrIllegalArg);}
  }
  // The answer of a server to a login or a request (onContactResponse of the stock companion).
  void response(const ContactInfo& c,const uint8_t* data,uint8_t len){
@@ -283,6 +318,9 @@ struct CompanionCore {
      strcpy(config.region,name);memcpy(config.regionKey,frame+32,16);}else{config.region[0]=0;memset(config.regionKey,0,16);}
     config.save();r.event="Settings saved";r.dirty=true;ok();return;}
    case CmdGetDefaultScope:start(RespDefaultScope);if(config.region[0]){field(config.region,31);put(config.regionKey,16);}send();return;
+   case CmdSendChannelData:if(len<4){err(ErrIllegalArg);return;}sendChannelData(frame,len);return;
+   case CmdSignStart:case CmdSignData:case CmdSignFinish:sign(frame,len);return;
+   case CmdSendRawPacket:if(len<4)break;sendRawPacket(frame,len);return;
   }
   err(cmd==CmdSendText||cmd==CmdAddContact||cmd==CmdSetChannel||cmd==CmdGetChannel?ErrIllegalArg:ErrUnsupported);
  }
@@ -300,6 +338,7 @@ static CompanionCore& app(){if(!appCore)appCore=new CompanionCore;return *appCor
 namespace appLink {
 void contactMessage(const ContactInfo& from,const mesh::Packet* packet,uint32_t stamp,const char* text){app().message(false,from.id.pub_key,0,packet,stamp,text);}
 void channelMessage(int index,const mesh::Packet* packet,uint32_t stamp,const char* text){if(index>=0)app().message(true,nullptr,index,packet,stamp,text);}
+void channelData(int index,const mesh::Packet* packet,uint16_t type,const uint8_t* data,size_t size){app().channelData(index,packet,type,data,size);}
 void advert(const ContactInfo& c,bool added,uint8_t pathLen,const uint8_t* path){
  auto& a=app();a.keepPath(c,pathLen,path);if(!a.link)return;
  if(added)a.contactFrame(PushNewAdvert,c);else{a.start(PushAdvert);a.put(c.id.pub_key,32);}a.send();

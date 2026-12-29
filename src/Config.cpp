@@ -66,6 +66,7 @@ void Config::load() {
   if(!bootCounter || p.putUInt("boot",bootCounter)!=sizeof(bootCounter)) {bootCounter=0;Serial.println("ERR boot counter; TX disabled");}
   if(p.getBytesLength("radio_prev")==sizeof previous)p.getBytes("radio_prev",&previous,sizeof previous);
   netAuto=p.getBool("net_auto",true);doubleBack=p.getBool("dbl_back",false);channelRetry=p.getBool("ch_retry",true);flip=p.getBool("flip",false);
+  rxBoost=p.getBool("rx_boost",true);lna=p.getBool("fem_lna",true);
   p.end();
   {Config c=*this;c.setRadio(previous);if(!previous.set()||!c.valid()||sameRadio(previous))previous=RadioProfile();}
   if(!valid()) {frequency=868.731f;bandwidth=62.5f;sf=8;cr=6;power=10;hops=3;pathHash=2;strcpy(name,"MeshMesh");region[0]=0;memset(regionKey,0,16);}
@@ -80,7 +81,7 @@ bool Config::save() {
   p.putString("name",name); p.putFloat("freq",kept.frequency); p.putFloat("bw",kept.bandwidth);
   p.putUChar("sf",kept.sf); p.putUChar("cr",kept.cr);
   if(previous.set())p.putBytes("radio_prev",&previous,sizeof previous);else if(p.isKey("radio_prev"))p.remove("radio_prev");
-  p.putBool("net_auto",netAuto);p.putBool("dbl_back",doubleBack);p.putBool("ch_retry",channelRetry);
+  p.putBool("net_auto",netAuto);p.putBool("dbl_back",doubleBack);p.putBool("ch_retry",channelRetry);p.putBool("rx_boost",rxBoost);p.putBool("fem_lna",lna);
 #if defined(MM_FLIP)
   p.putBool("flip",flip);
 #endif

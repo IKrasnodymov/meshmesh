@@ -53,6 +53,8 @@ import org.meshmesh.app.link.BleLink
 import org.meshmesh.app.link.LineTransport
 import org.meshmesh.app.link.TcpLink
 import org.meshmesh.app.link.UsbLink
+import org.meshmesh.app.pack.Mcmp
+import org.meshmesh.app.pack.PackedApi
 import java.io.File
 import java.io.IOException
 
@@ -240,7 +242,8 @@ class MeshService : Service() {
                 if (status.status != 200) throw IOException(status.body.ifBlank { I18n.t("Устройство не ответило на status") })
                 val s = JSONObject(status.body)
                 val key = s.optString("public_key")
-                val api = if (key.matches(Regex("[a-fA-F0-9]{64}"))) withContext(Dispatchers.IO) { ArchiveApi(rawApi, File(filesDir, "messages"), key) } else rawApi
+                val archive = if (key.matches(Regex("[a-fA-F0-9]{64}"))) withContext(Dispatchers.IO) { ArchiveApi(rawApi, File(filesDir, "messages"), key) } else rawApi
+                val api = PackedApi(archive, { Prefs(this@MeshService).packing }) { mcmp(this@MeshService) }
                 opened = api
                 val board = s.optString("board_name").ifBlank { if (s.optString("board") == "heltec_v4") "Heltec V4" else "ThinkNode M9" }
                 val node = s.optString("node").takeLast(6)
@@ -552,7 +555,7 @@ class MeshService : Service() {
             val how = alerts.forMessage(id, m.optString("text"), me) ?: continue
             val from = m.optString("name").ifBlank { m.optString("source") }
             titles[id] = if (Alerts.isChannel(id)) channelName(api, id) else from
-            threads.add(id, Threads.Line((if (how == "mention") "@ " else "") + from, m.optString("text"), m.optLong("time")))
+            threads.add(id, Threads.Line((if (how == "mention") "@ " else "") + from, if (Mcmp.isPacked(m.optString("text"))) I18n.t("Сжатое сообщение (MCMP): не удалось раскрыть") else m.optString("text"), m.optLong("time")))
             showThread(id, alerts)
         }
         if (alerts.nodes) pollNodes(api, alerts) else knownNodes = null
@@ -691,6 +694,9 @@ class MeshService : Service() {
             (Build.VERSION.SDK_INT < 31 || c.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
         const val CHANNEL_LINK = "link"
         const val CHANNEL_MESSAGES = "messages"
+        private var codec: Mcmp? = null
+        /** The language model (3 MB in memory) is read when the first compressed message needs it. */
+        @Synchronized fun mcmp(c: Context): Mcmp = codec ?: Mcmp(c.applicationContext.assets.open("mcmp.bin")).also { codec = it }
         const val CHANNEL_QUIET = "quiet"
         const val ID_LINK = 1
         const val ID_MESSAGE = 1000 // with the tag "chat/ID": one notification per conversation

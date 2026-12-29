@@ -353,7 +353,41 @@ def resend(program, seed):
     return air, 'delivered after "send again"'
 
 
-CHECKS = [direct, factors, listen, noise, retry, silence, relayed, beside, channel, unheard, resend, nocrc]
+def datagram(program, seed):
+    """A compressed message of MeshCore Open Advanced: its app sends channel data of type 0x0120 through A, C keeps it as
+    the "mcmp3:" text and gives its own app the data as it came. Damaged data leaves no message and no crash."""
+    air = Air(program, 'ARC', ['AR', 'RC'], seed, relays='R')
+    air.meet()
+    a, c = air.nodes['A'], air.nodes['C']
+    app = lambda node, data: [x[6:] for x in node.ask('frame ' + data.hex()) if x.startswith('frame ')]
+    for n in (a, c):
+        expect(any(f.startswith('05') for f in app(n, bytes([1]) + bytes(7) + b'test')), 'no answer to the app')
+    send = lambda data: [f for f in app(a, bytes([62, 0, 255]) + (0x0120).to_bytes(2, 'little') + data) if not f.startswith('88')]
+    body = bytes([0, 4, 3, 2, 1]) + bytes.fromhex('007d6a9f41a17e7be0')
+    good = bytes([3]) + b'Ann' + b' ' + body
+    expect(send(good) == ['00'], 'refused')
+    text = 'mcmp3:XLZt$A1[?<Nuc]$VVB'
+    expect(air.run(60000, lambda: air.copies('C', text)), 'not received')
+    air.run(20000)
+    m = air.copies('C', text)
+    expect(len(m) == 1 and m[0]['name'] == 'Ann', f'{m}')
+    got = [f for f in app(c, b'') if f.startswith('1b')]
+    if not got:
+        got = [f for f in app(c, bytes([10])) if f.startswith('1b')]
+    expect(len(got) == 1 and got[0].endswith(good.hex()), f'the app got {got}')
+    dice = random.Random(seed)
+    for data in [b'', b'\0', b'\x7f' + bytes(9), good[:8], b'\0 ' + body[:5]] + [dice.randbytes(dice.randrange(1, 160)) for _ in range(6)]:
+        send(data)
+        air.run(9000)
+    full = b'\0 \0' + bytes(4) + bytes(range(100, 100 + 156))
+    answer = send(full)
+    expect(answer == ['00'], f'the longest refused: {answer}')
+    air.run(20000)
+    expect(any(len(m['text']) > 190 for m in c.messages.values()), 'the longest not kept')
+    return air, 'kept as text, passed to the app'
+
+
+CHECKS = [direct, factors, listen, noise, retry, silence, relayed, beside, channel, unheard, resend, datagram, nocrc]
 
 
 def one(job):

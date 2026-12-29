@@ -4192,15 +4192,15 @@
   "ru": "Покинуть канал",
   "text": "채널 나가기"
  },
- "6a8df395": {
-  "en": "Contact",
-  "ru": "Контакт",
-  "text": "연락처"
- },
  "b4ff4ddb": {
   "en": "8 channels at most",
   "ru": "Не больше 8 каналов",
   "text": "채널은 최대 8개"
+ },
+ "6a8df395": {
+  "en": "Contact",
+  "ru": "Контакт",
+  "text": "연락처"
  },
  "34bbbe05": {
   "en": "Region saved",
@@ -4266,6 +4266,11 @@
   "en": "Open channel",
   "ru": "В канал",
   "text": "채널로"
+ },
+ "0f641ad4": {
+  "en": "Compressed (MCMP): open in the app",
+  "ru": "Сжато (MCMP): откройте в приложении",
+  "text": "압축됨 (MCMP): 앱에서 여세요"
  },
  "914eb578": {
   "en": "Channel invitation: ",
@@ -4367,16 +4372,6 @@
   "ru": "32 hex-цифры или base64 (16 байт)",
   "text": "32자리 hex 또는 base64 (16바이트)"
  },
- "6625f431": {
-  "en": "Heard on air: ",
-  "ru": "Слышен в эфире: ",
-  "text": "수신됨: "
- },
- "c1174845": {
-  "en": "Same #name, same channel as in MeshCore apps",
-  "ru": "То же #имя — тот же канал, что в приложениях MeshCore",
-  "text": "같은 #이름이면 MeshCore 앱과 같은 채널"
- },
  "7a0b46f9": {
   "en": "Public channel of MeshCore",
   "ru": "Общий канал MeshCore",
@@ -4391,6 +4386,16 @@
   "en": "Hashtag channel",
   "ru": "Канал-хештег",
   "text": "해시태그 채널"
+ },
+ "6625f431": {
+  "en": "Heard on air: ",
+  "ru": "Слышен в эфире: ",
+  "text": "수신됨: "
+ },
+ "c1174845": {
+  "en": "Same #name, same channel as in MeshCore apps",
+  "ru": "То же #имя — тот же канал, что в приложениях MeshCore",
+  "text": "같은 #이름이면 MeshCore 앱과 같은 채널"
  },
  "a632f05f": {
   "en": "The key is made on this device",
@@ -6544,6 +6549,11 @@
   "ru": "Уже известно",
   "text": "이미 확인됨"
  },
+ "1613513b": {
+  "en": "invites you",
+  "ru": "зовёт играть",
+  "text": "초대 받음"
+ },
  "1d3993e6": {
   "en": "afloat ",
   "ru": "целы ",
@@ -6558,16 +6568,6 @@
   "en": "OK: fire",
   "ru": "OK: огонь",
   "text": "OK: 발사"
- },
- "1613513b": {
-  "en": "invites you",
-  "ru": "зовёт играть",
-  "text": "초대 받음"
- },
- "9c182680": {
-  "en": "Nodes: OK - invite",
-  "ru": "Узлы: OK - вызвать",
-  "text": "노드: OK - 초대"
  },
  "2a151dd6": {
   "en": "waiting for the answer",
@@ -6593,6 +6593,11 @@
   "en": "cancelled",
   "ru": "отменена",
   "text": "취소됨"
+ },
+ "9c182680": {
+  "en": "Nodes: OK - invite",
+  "ru": "Узлы: OK - вызвать",
+  "text": "노드: OK - 초대"
  },
  "a778e220": {
   "en": "Shuffle fleet",
@@ -6628,6 +6633,36 @@
   "en": "Fleet placed again",
   "ru": "Флот расставлен заново",
   "text": "함대 다시 배치됨"
+ },
+ "dbc2db80": {
+  "en": "OK: open  < >",
+  "ru": "OK: открыть  < >",
+  "text": "OK: 열기  < >"
+ },
+ "bde1b411": {
+  "en": "hold: open",
+  "ru": "держ: открыть",
+  "text": "길게: 열기"
+ },
+ "d4fa9ef2": {
+  "en": "click +1 hold-menu",
+  "ru": "клик +1 держ-меню",
+  "text": "클릭 +1 길게 메뉴"
+ },
+ "2a4aaf5e": {
+  "en": "click-next hold-menu",
+  "ru": "клик-далее держ-меню",
+  "text": "클릭-다음 길게-메뉴"
+ },
+ "a8a8a9c7": {
+  "en": "click-roll hold-menu",
+  "ru": "клик-бросок держ-меню",
+  "text": "클릭 굴리기 길게 메뉴"
+ },
+ "c48efc8e": {
+  "en": "click-next hold-send",
+  "ru": "клик-выбор держ-слать",
+  "text": "클릭 선택 길게 전송"
  },
  "dde5c0b7": {
   "en": "Radio TX error",
@@ -7892,36 +7927,6 @@
   "en": "  boot ",
   "ru": "  загр. ",
   "text": "  부팅 "
- },
- "dbc2db80": {
-  "en": "OK: open  < >",
-  "ru": "OK: открыть  < >",
-  "text": "OK: 열기  < >"
- },
- "bde1b411": {
-  "en": "hold: open",
-  "ru": "держ: открыть",
-  "text": "길게: 열기"
- },
- "d4fa9ef2": {
-  "en": "click +1 hold-menu",
-  "ru": "клик +1 держ-меню",
-  "text": "클릭 +1 길게 메뉴"
- },
- "2a4aaf5e": {
-  "en": "click-next hold-menu",
-  "ru": "клик-далее держ-меню",
-  "text": "클릭-다음 길게-메뉴"
- },
- "a8a8a9c7": {
-  "en": "click-roll hold-menu",
-  "ru": "клик-бросок держ-меню",
-  "text": "클릭 굴리기 길게 메뉴"
- },
- "c48efc8e": {
-  "en": "click-next hold-send",
-  "ru": "клик-выбор держ-слать",
-  "text": "클릭 선택 길게 전송"
  },
  "a6f65ca6": {
   "en": "No storage: menu",

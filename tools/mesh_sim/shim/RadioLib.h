@@ -8,7 +8,7 @@
 #include <vector>
 #include "SPI.h"
 uint32_t millis();
-#define RADIOLIB_NC (-1)
+#define RADIOLIB_NC (0xFFFFFFFF)
 #define RADIOLIB_ERR_NONE 0
 #define RADIOLIB_ERR_TX_TIMEOUT (-5)
 #define RADIOLIB_ERR_CRC_MISMATCH (-7)
@@ -22,7 +22,8 @@ uint32_t millis();
 #define RADIOLIB_SX126X_IRQ_TIMEOUT 0x0200
 enum {RADIOLIB_IRQ_TX_DONE=0,RADIOLIB_IRQ_RX_DONE=1,RADIOLIB_IRQ_PREAMBLE_DETECTED=2,RADIOLIB_IRQ_HEADER_VALID=4,RADIOLIB_IRQ_HEADER_ERR=5,RADIOLIB_IRQ_CRC_ERR=6,RADIOLIB_IRQ_TIMEOUT=9};
 #define RADIOLIB_IRQ_RX_DEFAULT_FLAGS ((1UL<<RADIOLIB_IRQ_RX_DONE)|(1UL<<RADIOLIB_IRQ_TIMEOUT)|(1UL<<RADIOLIB_IRQ_CRC_ERR)|(1UL<<RADIOLIB_IRQ_HEADER_VALID)|(1UL<<RADIOLIB_IRQ_HEADER_ERR))
-class Module{public:Module(int,int,int,int,SPIClass&){}};
+class Module{public:static constexpr size_t RFSWITCH_MAX_PINS=5;enum {MODE_END_OF_TABLE,MODE_IDLE,MODE_RX,MODE_TX};struct RfSwitchMode_t{uint8_t mode;int values[RFSWITCH_MAX_PINS];};Module(int,int,int,int,SPIClass&){}};
+#define END_OF_MODE_TABLE {Module::MODE_END_OF_TABLE,{}}
 class SX1262 {
  public:
   explicit SX1262(Module*){}
@@ -62,7 +63,7 @@ class SX1262 {
     float symbol=float(1u<<sf)*1000/bandwidth;bool slow=symbol>=16000;float bits=8.0f*n-4.0f*sf+28+16;
     return uint32_t((preambleSymbols+4.25f+8+std::max(0.0f,ceilf(bits/(4*(sf-(slow?2:0)))))*cr)*symbol);}
   void setPacketReceivedAction(void(*f)()){action=f;}
-  int16_t setRxBoostedGainMode(bool){return 0;}int16_t setCurrentLimit(float){return 0;}void setRfSwitchPins(int,int){}
+  int16_t setRxBoostedGainMode(bool){return 0;}int16_t setCurrentLimit(float){return 0;}void setRfSwitchPins(uint32_t,uint32_t){}void setRfSwitchTable(const uint32_t*,const Module::RfSwitchMode_t*){}
   float frequency=0,bandwidth=62.5f;uint8_t sf=8,cr=6;
  private:
   enum {Standby,Rx,Tx} mode=Standby;uint32_t irq=0,enabled=0,dio=0;uint16_t preambleSymbols=32;

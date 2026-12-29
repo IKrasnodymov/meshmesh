@@ -43,6 +43,11 @@ class Prefs(context: Context) {
         get() = p.getString("alerts", null)
         set(value) { p.edit().putString("alerts", value).apply() }
 
+    /** How messages are written, per conversation: {id: "mcmp" | "cyr2lat"} (PackedApi). */
+    var packing: String?
+        get() = p.getString("packing", null)
+        set(value) { p.edit().putString("packing", value).apply() }
+
     /** The phone's position goes to the board's wardrive log while connected (MeshService.wardriveLocation). */
     var wardriveFix: Boolean
         get() = p.getBoolean("wardrive_fix", false)
