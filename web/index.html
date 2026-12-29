@@ -534,7 +534,9 @@ function distance(p){if(!p.position||!status.gps_fix)return null;const r=Math.PI
 function batteryPercent(v){const mv=[3300,3500,3600,3700,3800,3900,4000,4100,4200],pc=[0,5,15,35,55,70,82,93,100];if(v<=mv[0])return 0;for(let i=1;i<9;i++)if(v<=mv[i])return Math.round(pc[i-1]+(pc[i]-pc[i-1])*(v-mv[i-1])/(mv[i]-mv[i-1]));return 100}
 function moduleStates(){return [status.radio,status.keyboard,status.sd,status.storage,status.rtc_valid,status.gps_sentences>0,status.compass_sample,status.imu_sample]}
 const absent=i=>(status.absent||(heltec()?[1,2,4,6,7]:[])).includes(i);
-function faults(){return moduleStates().filter((s,i)=>!s&&!absent(i)&&!(extGps()&&i===5)).length}
+// A GPS switched off in the settings is no fault; firmware before 0.37.1 does not report the switch in its status.
+const gpsOff=()=>(status.gps_on??config.gps)===false;
+function faults(){return moduleStates().filter((s,i)=>!s&&!absent(i)&&!(i===5&&(extGps()||gpsOff()))).length}
 function eventLabel(v){if(v.startsWith('New message from '))return L`Сообщение от ${v.slice(17)}`;if(v.startsWith('Delivered to '))return L`Доставлено: ${v.slice(13)}`;return {'Queued: waiting for delivery':L('Ожидание подтверждения'),'Queued: broadcast':L('Сообщение в общем чате отправляется'),'No delivery ACK':L('Получатель не подтвердил доставку'),'Settings saved':L('Настройки сохранены')}[v]||(/^Radio TX error|^TX failed/.test(v)?L('Ошибка передачи по радио'):v)}
 
 // Pages: a hash per screen; BACK goes where the device's BACK key would.
@@ -1443,7 +1445,7 @@ function renderMotion(){const d=radarData;if(!d){$('motionView').innerHTML=`<p c
 // Module health, as on the diagnostics page.
 function keyName(k){return {0:'—',13:'OK',8:'DEL',32:L('пробел'),0x81:'MSG',0x82:'HOME',0x83:'@',0x84:'ADV',0x85:'MAP',0x86:'BACK',0x87:L('удерж. ADV'),0x88:'MIC',0x90:'CTRL',0xa3:L('удерж. OK'),0xb4:L('Влево'),0xb5:L('Вверх'),0xb6:L('Вниз'),0xb7:L('Вправо')}[k]||(k>32&&k<127?`'${String.fromCharCode(k)}'`:'0x'+Number(k||0).toString(16))}
 function renderModules(){const s=moduleStates(),names=['LoRa',L('Клавиатура'),'SD','LittleFS','RTC','GPS / NMEA',L('Компас'),'IMU'];
- $('modList').innerHTML=names.map((n,i)=>{const na=absent(i)||(extGps()&&i===5&&!s[i]);const c=s[i]?'ok':na?'faint':'bad';return `<div class="mod"><i style="background:var(--${c==='faint'?'faint':c})"></i><span>${n}</span><small class="${c}">${s[i]?'OK':na?(i===5?L('внешний'):L('не в плате')):L('нет')}</small></div>`}).join('');
+ $('modList').innerHTML=names.map((n,i)=>{const off=i===5&&!absent(i)&&gpsOff(),na=off||absent(i)||(extGps()&&i===5&&!s[i]);const c=na?'faint':s[i]?'ok':'bad';return `<div class="mod"><i style="background:var(--${c==='faint'?'faint':c})"></i><span>${n}</span><small class="${c}">${off?L('выключен'):s[i]&&!na?'OK':na?(i===5&&!absent(i)?L('внешний'):L('не в плате')):L('нет')}</small></div>`}).join('');
  const up=status.uptime||0,cells=[['RX',status.rx],['TX',status.tx],[L('Переслано'),status.relayed],[L('Отклонено'),status.rejected],['RSSI',Math.round(status.rssi||0)+' dBm'],['SNR',Number(status.snr||0).toFixed(1)+' dB'],['RAM',Math.round((status.heap||0)/1024)+' K'],[L('Работа'),`${up/3600|0}:${two((up/60|0)%60)}:${two(up%60)}`]];
  $('cells').innerHTML=cells.map(([a,b])=>`<div><small>${a}</small><b>${b??'—'}</b></div>`).join('');
  $('bootLine').textContent=L`Загрузка ${status.boot}`+(heltec()?'':L` · последняя клавиша: ${keyName(status.last_key)}`)+(status.event?L` · событие: ${eventLabel(status.event)}`:'');

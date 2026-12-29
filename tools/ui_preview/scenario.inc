@@ -152,7 +152,7 @@ static void scenario(){
  key(13);shot("node-repeater");key(13);if(uiStatus().indexOf("\"page\":\"remote\"")<0){printf("FAIL server page: %s\n",uiStatus().c_str());exit(1);}shot("remote");key(0x86);key(0x86);key(0x86);
  key(0x82);key(0xb6);key(13);shot("sensors");
  // Navigation: the GPS switch, then BACK returns where the page was opened (the menu tile, the settings row).
- {bool gps=config.gps;key(13);if(config.gps==gps){printf("FAIL GPS switch in navigation\n");exit(1);}shot("sensors-gps");key(13);
+ {bool gps=config.gps;key(13);if(config.gps==gps){printf("FAIL GPS switch in navigation\n");exit(1);}shot("sensors-gps");key(0x82);key(0x83);shot("modules-gps-off");key(0x82);key(0xb6);key(13);key(13);
   key(0x86);if(uiStatus().indexOf("\"page\":\"home\"")<0||uiStatus().indexOf("\"selected\":3,")<0){printf("FAIL back from navigation to the menu: %s\n",uiStatus().c_str());exit(1);}
   key(0x90);key(0xb6);key(0xb6);key(13);key(0x86);if(uiStatus().indexOf("\"page\":\"settings\"")<0||uiStatus().indexOf("\"selected\":2,")<0){printf("FAIL back from navigation to the settings: %s\n",uiStatus().c_str());exit(1);}}
  // Network of your city (site feature card): a catalogue profile under test, the saved one comes back on a restart.

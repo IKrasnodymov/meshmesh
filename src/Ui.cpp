@@ -282,7 +282,9 @@ void scrollbar(int first,int visible,int total,int y,int h){if(total<=visible)re
 void listRow(int y,int h,bool focus){panel(8,y,304,h,focus?cardHi:bg,7);if(focus)g().fillRoundRect(8,y+6,3,h-12,1,accent);}
 
 // Module health: the same eight modules as the diagnostics page.
-unsigned moduleStates(bool* state){bool s[]={meshRadio.ready,hardware.keyboardOk,hardware.sdOk,hardware.fsOk,hardware.rtcValid,hardware.gps.passedChecksum()>0,hardware.compassSample,hardware.imuSample};unsigned faults=0;for(int i=0;i<8;i++){if(state)state[i]=s[i];faults+=!s[i];}return faults;}
+// Modules that this board does not have and a GPS switched off in the settings are idle, not faults.
+bool moduleIdle(int i){static const int absent[]={MM_ABSENT -1};for(int a:absent)if(a==i)return true;return i==5&&!config.gps;}
+unsigned moduleStates(bool* state){bool s[]={meshRadio.ready,hardware.keyboardOk,hardware.sdOk,hardware.fsOk,hardware.rtcValid,hardware.gps.passedChecksum()>0,hardware.compassSample,hardware.imuSample};unsigned faults=0;for(int i=0;i<8;i++){if(state)state[i]=s[i];faults+=!s[i]&&!moduleIdle(i);}return faults;}
 // Home: identity strip and a 3-column grid of destinations; two rows are visible, the rest scroll.
 // The tiles follow config.apps: its order and folders, without the hidden ones (Apps.cpp).
 const int tileColumns=3;
@@ -842,7 +844,7 @@ String keyName(uint32_t k){
 void drawDiagnostics(){
  const char* names[]={"LoRa",nullptr,"SD","LittleFS","RTC","GPS / NMEA",nullptr,"IMU"};String label[8];for(int i=0;i<8;i++)label[i]=names[i]?String(names[i]):i==1?t("Keyboard","Клавиатура"):t("Compass","Компас");
  bool state[8];moduleStates(state);
- for(int i=0;i<8;i++){int x=8+(i%2)*154,y=25+(i/2)*22;panel(x,y,150,19,card,5);g().fillCircle(x+11,y+9,4,state[i]?ok:bad);text(x+21,y+14,label[i],ink);textRight(x+144,y+14,state[i]?"OK":t("n/a","нет"),state[i]?ok:bad,small);}
+ for(int i=0;i<8;i++){int x=8+(i%2)*154,y=25+(i/2)*22;const bool off=i==5&&!config.gps,idle=off||(!state[i]&&moduleIdle(i));uint16_t c=idle?faint:state[i]?ok:bad;panel(x,y,150,19,card,5);g().fillCircle(x+11,y+9,4,c);text(x+21,y+14,label[i],ink);textRight(x+144,y+14,off?t("off","выключен"):state[i]?"OK":idle?"-":t("n/a","нет"),c,small);}
  panel(8,116,304,74,card,8);uint32_t up=millis()/1000;char uptime[16];snprintf(uptime,sizeof uptime,"%lu:%02lu:%02lu",(unsigned long)(up/3600),(unsigned long)(up/60%60),(unsigned long)(up%60));
  String cells[][2]={{"RX",String(meshRadio.rxCount)},{"TX",String(meshRadio.txCount)},{t("Relayed","Переслано"),String(meshRadio.relayed)},{t("Rejected","Отклонено"),String(meshRadio.rejected)},
   {"RSSI",String(int(meshRadio.lastRssi))+" dBm"},{"SNR",String(meshRadio.lastSnr,1)+" dB"},{"RAM",String(ESP.getFreeHeap()/1024)+" K"},{t("Uptime","Работа"),uptime}};
