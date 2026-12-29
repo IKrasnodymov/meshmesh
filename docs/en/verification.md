@@ -1,5 +1,10 @@
 # MeshMesh verification
 
+> **0.37.1 / Android 0.26.1: a GPS that is switched off is not a module fault** (29 December 2026). The page, the app and the M9/T-Deck screen counted a GPS switched off in
+> the settings as a fault ("Modules: 1 fault"); now they say "off", and a GPS that is on but silent is still a fault. The T-Deck no longer counts the clock, compass and IMU it does not have.
+> **Checked:** the page's code in eight GPS states and on the answers of three boards, 0 faults; the M9 screen in `tools/ui_preview`; the M9 (boot 406), V4 (772) and T114 (33)
+> updated to `c4a0942`, with the same settings, keys and history. **Not checked:** the T-Deck on hardware, the GAT562 (not connected, still 0.37.0).
+
 > **0.37.0 / Android 0.26.0: MCMP compression, channel data, receive gain** (29 December 2026, `docs/en/channels.md`, `docs/en/companion.md`,
 > `docs/en/boards.md`). **Checked:** the app's codec gives the same bytes as the examples of the MCMP v3 description; builds of 13 boards, the Chinese
 > T114 image fits; `tools/mesh_sim` with a compressed message through a repeater and damaged data. T114 (boot 32) and GAT562 (79) run
