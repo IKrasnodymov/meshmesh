@@ -1,3 +1,4 @@
+#include "Button.h"
 #include "Hardware.h"
 #include "Splash.h"
 #include "Config.h"
@@ -34,7 +35,7 @@ void Hardware::begin() {
   display.begin(SSD1306_SWITCHCAPVCC,0x3c,true,false);display.clearDisplay();flip();brightness(config.brightness);
   canvas=new GFXcanvas16(128,64);if(!canvas || !canvas->getBuffer()) {Serial.println("FATAL framebuffer");while(true)delay(1000);}
   drawSplash(*this);flush();
-  pinMode(pins::button,INPUT_PULLUP);
+  button::begin(pins::button);
   if(pins::adcEnable>=0) {pinMode(pins::adcEnable,OUTPUT);digitalWrite(pins::adcEnable,HIGH);}
   setGps(config.gps);fsOk=LittleFS.begin(false,"/littlefs",10,"littlefs");
   Serial.printf("HW Heltec FEM=%s tx_pin=%d psram=%u fs=%d\n",kct?"KCT8103L":"GC1109",heltecFemTx,ESP.getPsramSize(),fsOk);
@@ -48,15 +49,7 @@ void Hardware::tick() {
     DateTime now(gps.date.year(),gps.date.month(),gps.date.day(),gps.time.hour(),gps.time.minute(),gps.time.second());setUtc(now.unixtime(),"GPS");
   }
 }
-int Hardware::readKey() {
-  static bool held=false,longSent=false,veryLongSent=false;static uint32_t down=0;
-  bool pressed=digitalRead(pins::button)==LOW;
-  if(pressed && !held) {held=true;longSent=veryLongSent=false;down=millis();}
-  if(pressed && held && !longSent && millis()-down>=800) {longSent=true;keyCount++;lastKey=0xa3;return 0xa3;}
-  if(pressed && held && !veryLongSent && millis()-down>=5000) {veryLongSent=true;keyCount++;lastKey=0xa4;return 0xa4;} // still held at 5 s (after 0xa3)
-  if(!pressed && held) {held=false;if(!longSent && millis()-down>30){keyCount++;lastKey=13;return 13;}}
-  return 0;
-}
+int Hardware::readKey() {int key=button::read();if(key){keyCount++;lastKey=key;}return key;}
 // Off: the OLED and GNSS supply (Vext) and the LoRa front end unpowered, the SX1262 deselected; PRG wakes.
 void Hardware::powerDown(bool started) {
   if(started){display.ssd1306_command(SSD1306_DISPLAYOFF);setGps(false);}

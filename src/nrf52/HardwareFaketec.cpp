@@ -2,6 +2,7 @@
 // optional button to GND, an optional GPS on Serial1. Without the OLED the board works through the app
 // (BLE, USB); without the button the boot-time role choice and the screen are simply not used.
 #if defined(MM_BOARD_FAKETEC)
+#include "Button.h"
 #include "Hardware.h"
 #include "Splash.h"
 #include "Config.h"
@@ -40,7 +41,7 @@ void Hardware::begin() {
   brightness(config.brightness);
   canvas=new GFXcanvas16(128,64);if(!canvas||!canvas->getBuffer()){Serial.println("FATAL framebuffer");while(true)delay(1000);}
   drawSplash(*this);flush();
-  pinMode(pins::button,INPUT_PULLUP);
+  button::begin(pins::button);
   output(pins::led,!pins::ledOn);pinMode(pins::battery,INPUT);
   setGps(config.gps);
   fsOk=LittleFS.mounted(); // mounted by main.cpp before the settings were read
@@ -59,18 +60,11 @@ uint16_t Hardware::batteryNow() {
   analogReference(AR_DEFAULT);analogReadResolution(12);uint32_t raw=0;for(int i=0;i<8;i++)raw+=analogRead(pins::battery);
   return uint16_t(pins::batteryScale*(raw/8));
 }
-int Hardware::readKey() {
-  static bool held=false,longSent=false,veryLongSent=false;static uint32_t down=0;
-  bool pressed=digitalRead(pins::button)==LOW;
-  if(pressed && !held) {held=true;longSent=veryLongSent=false;down=millis();}
-  if(pressed && held && !longSent && millis()-down>=800) {longSent=true;keyCount++;lastKey=0xa3;return 0xa3;}
-  if(pressed && held && !veryLongSent && millis()-down>=5000) {veryLongSent=true;keyCount++;lastKey=0xa4;return 0xa4;} // still held at 5 s (after 0xa3)
-  if(!pressed && held) {held=false;if(!longSent && millis()-down>30){keyCount++;lastKey=13;return 13;}}
-  return 0;
-}
+int Hardware::readKey() {int key=button::read();if(key){keyCount++;lastKey=key;}return key;}
 // Off: the OLED, GPS and LED off, the SX1262 asleep and deselected (its module supply stays: some fakeTec
 // builds feed it straight from the battery). System OFF keeps the levels; the button wakes it.
 void Hardware::powerDown(bool started) {
+  button::stop();
   if(started){brightness(0);setGps(false);}
   output(pins::gpsEnable,!pins::gpsOn);output(pins::led,!pins::ledOn);output(pins::radioCs,HIGH);
 }

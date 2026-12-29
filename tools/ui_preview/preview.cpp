@@ -8,6 +8,7 @@
 #include "QuickSend.h"
 #include "People.h"
 #include "BlobStore.h"
+#include "ButtonEdges.h"
 #include "Hardware.h"
 #include "Splash.h"
 #include "Palette.h"

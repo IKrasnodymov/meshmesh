@@ -2,6 +2,7 @@
 // optional L76K GPS on Serial1, green LED. The compact interface (UiHeltec.cpp) lays out 128x64 and
 // draws at the TFT's resolution through HiresCanvas; this file sends its palette pixels to the panel.
 #pragma GCC optimize("Os") // 1 MB flash: the Chinese image did not fit (AGENTS.md, "Языки")
+#include "Button.h"
 #include "Hardware.h"
 #include "Splash.h"
 #include "Config.h"
@@ -53,7 +54,7 @@ void Hardware::begin() {
   memset(rowHash,0xff,sizeof rowHash);
   drawSplash(*this);flush();
   brightness(config.brightness);
-  pinMode(pins::button,INPUT_PULLUP);
+  button::begin(pins::button);
   output(pins::led,!pins::ledOn);output(pins::adcEnable,LOW);pinMode(pins::battery,INPUT);
   setGps(config.gps);
   fsOk=LittleFS.mounted(); // mounted by main.cpp before the settings were read
@@ -78,18 +79,11 @@ static uint16_t batteryRead() {
   digitalWrite(pins::adcEnable,LOW);
   return uint16_t(3000.f*pins::batteryScale*(raw/8)/4096);
 }
-int Hardware::readKey() {
-  static bool held=false,longSent=false,veryLongSent=false;static uint32_t down=0;
-  bool pressed=digitalRead(pins::button)==LOW;
-  if(pressed && !held) {held=true;longSent=veryLongSent=false;down=millis();}
-  if(pressed && held && !longSent && millis()-down>=800) {longSent=true;keyCount++;lastKey=0xa3;return 0xa3;}
-  if(pressed && held && !veryLongSent && millis()-down>=5000) {veryLongSent=true;keyCount++;lastKey=0xa4;return 0xa4;} // still held at 5 s (after 0xa3)
-  if(!pressed && held) {held=false;if(!longSent && millis()-down>30){keyCount++;lastKey=13;return 13;}}
-  return 0;
-}
+int Hardware::readKey() {int key=button::read();if(key){keyCount++;lastKey=key;}return key;}
 // Off: backlight, TFT and Vext (GPS) supplies off, LED off, the SX1262 deselected; System OFF keeps the
 // levels. The panel's lines go LOW, so they do not feed the unpowered panel. The USER button wakes it.
 void Hardware::powerDown(bool started) {
+  button::stop();
   if(started){brightness(0);setGps(false);}
   light(0);output(pins::tftPower,HIGH);SPI1.end();for(int pin:{pins::tftCs,pins::tftDc,pins::tftReset,pins::tftClock,pins::tftData})output(pin,LOW);
   output(pins::vext,!pins::vextOn);output(pins::led,!pins::ledOn);output(pins::radioCs,HIGH);output(pins::adcEnable,LOW);

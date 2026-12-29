@@ -2,6 +2,7 @@
 // T-Beam Supreme, T3-S3 and T-LoRa, XIAO ESP32S3 + Wio-SX1262, Station G2, ThinkNode M2.
 // The interface draws a 128x64 canvas (UiHeltec.cpp); this file puts it on the board's
 // screen, powers the peripherals and reads the button, battery and GPS.
+#include "Button.h"
 #include "Hardware.h"
 #include "Splash.h"
 #include "Config.h"
@@ -177,7 +178,7 @@ void Hardware::begin() {
   Serial.printf("E-ink %s\n",eink::model());
 #endif
   drawSplash(*this);flush();
-  pinMode(pins::button,INPUT_PULLUP);
+  button::begin(pins::button);
   if(pins::adcEnable>=0){pinMode(pins::adcEnable,INPUT);delay(2);adcActive=!digitalRead(pins::adcEnable);output(pins::adcEnable,!adcActive);} // the enable level differs between Heltec revisions
 #if defined(MM_BOARD_HELTEC_E213)
   adcActive=HIGH;output(pins::adcEnable,LOW); // Vision Master: HIGH connects the divider (MeshCore, Meshtastic)
@@ -216,15 +217,7 @@ void Hardware::tick() {
     DateTime now(gps.date.year(),gps.date.month(),gps.date.day(),gps.time.hour(),gps.time.minute(),gps.time.second());setUtc(now.unixtime(),"GPS");
   }
 }
-int Hardware::readKey() {
-  static bool held=false,longSent=false,veryLongSent=false;static uint32_t down=0;
-  bool pressed=digitalRead(pins::button)==LOW;
-  if(pressed && !held) {held=true;longSent=veryLongSent=false;down=millis();}
-  if(pressed && held && !longSent && millis()-down>=800) {longSent=true;keyCount++;lastKey=0xa3;return 0xa3;}
-  if(pressed && held && !veryLongSent && millis()-down>=5000) {veryLongSent=true;keyCount++;lastKey=0xa4;return 0xa4;} // still held at 5 s (after 0xa3)
-  if(!pressed && held) {held=false;if(!longSent && millis()-down>30){keyCount++;lastKey=13;return 13;}}
-  return 0;
-}
+int Hardware::readKey() {int key=button::read();if(key){keyCount++;lastKey=key;}return key;}
 // Off: the screen, GPS and Vext supply off, the transceiver deselected; the levels are held in deep sleep.
 // The button wakes the board when it is on an RTC GPIO (not on Station G2 and ThinkNode M2). A PMU
 // (T-Beam) switches every rail off itself; its power key turns the board on.

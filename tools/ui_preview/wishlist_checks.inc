@@ -3,6 +3,21 @@ static void wishlistChecks(){
  auto must=[](bool ok,const char* what){if(!ok){printf("FAIL wishlist %s\n",what);exit(1);}};
  auto runQuick=[](const char* action,int index=-1,const char* text=nullptr,const char* to=nullptr){StaticJsonDocument<512>d;d["action"]=action;if(index>=0)d["index"]=index;if(text)d["text"]=text;if(to)d["to"]=to;return quickSend::command(d.as<JsonObjectConst>());};
  auto runPeople=[](const char* action,const char* key=nullptr,int value=0){StaticJsonDocument<128>d;d["action"]=action;if(key)d[key]=value;return people::command(d.as<JsonObjectConst>());};
+ // The button: levels as {time, pressed}, the loop reads at the given times.
+ auto keys=[](std::vector<std::pair<uint32_t,bool>> level,std::vector<uint32_t> reads){ButtonEdges b;String out;size_t i=0;bool now=false;
+  for(uint32_t t:reads){while(i<level.size()&&level[i].first<=t){now=level[i].second;b.edge(now,level[i].first);i++;}b.edge(now,t);
+   for(int k;(k=b.next(t));)out+=k==13?"c":k==0xa3?"H":"V";}return out;};
+ auto every=[](uint32_t end){std::vector<uint32_t> r;for(uint32_t t=1000;t<=end;t+=4)r.push_back(t);return r;};
+ std::vector<std::pair<uint32_t,bool>> clicks;for(uint32_t t=1100;t<2300;t+=200){clicks.push_back({t,true});clicks.push_back({t+90,false});}
+ must(keys(clicks,every(2600))=="cccccc","six quick clicks");
+ must(keys(clicks,{1000,1110,2130,2600})=="cccccc","six clicks while the loop stood still, not a hold");
+ must(keys({{1100,true},{2500,false}},every(3000))=="H","a hold");must(keys({{1100,true},{2500,false}},{1000,1110,3000})=="H","a hold while the loop stood still");
+ must(keys({{1100,true},{7000,false}},every(7500))=="HV","a very long hold");
+ must(keys({{1100,true},{1102,false},{1103,true},{1105,false},{1106,true},{1200,false},{1201,true},{1203,false}},every(1400))=="c","bounce on both ends is one click");
+ must(keys({{1100,true},{1500,false},{1503,true},{2000,false}},every(3000))=="H","a flicker inside a hold");
+ must(keys({{1100,true},{1104,false}},every(1400))=="","a spike is nothing");
+ {ButtonEdges b;String out;for(uint32_t t=1000;t<9000;t+=100)b.edge((t/100)%2==0,t);b.edge(false,9000);for(int k;(k=b.next(9100));)out+=k==13?"c":"H";must(out.length()==16&&out.indexOf('H')<0,"a full queue keeps the first 16 clicks");
+  b.edge(true,9200);b.edge(false,9300);must(b.next(9400)==13&&!b.next(9400),"and works on");}
  bool fs=hardware.fsOk;hardware.fsOk=true;
  struct Value {uint32_t number;};Value value{};
  must(blob::save("/meshmesh/check",7,Value{1})&&blob::save("/meshmesh/check",7,Value{2}),"two verified writes");

@@ -53,7 +53,7 @@ The module works in images without Dice too.
 - M9 and T-Deck: the page opens straight on a card — OK/up +1, down −1, left/right turn the cards (a swipe on the
   T-Deck), and past the last one is "New counter". N or a hold names it, C colours it, R twice resets it to 0,
   DEL twice deletes it, B and W show the BLE and Wi-Fi estimate under the card.
-- One-button boards: a hold opens the page, then click +1, hold opens the menu: −1, "Next: <name>", "New counter",
+- One-button boards: a hold opens the page, then click +1 (since 0.37.2 presses count while the board is busy receiving, too), hold opens the menu: −1, "Next: <name>", "New counter",
   "Reset to 0", "Delete this counter" (hold again within 5 s), BLE, Wi-Fi, window and exit. GAT562: up +1, down −1,
   OK the same menu.
 - Page and app: cards swipe left and right, a tap on the number is +1, with −1, "Edit" (name and value), colour,

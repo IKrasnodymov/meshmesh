@@ -4,6 +4,7 @@
 // front end follow MeshCore's heltec_t096 variant (T096Board, LoRaFEMControl, ST7735Display).
 #if defined(MM_BOARD_T096)
 #pragma GCC optimize("Os") // 1 MB flash (AGENTS.md, "Языки")
+#include "Button.h"
 #include "Hardware.h"
 #include "Splash.h"
 #include "Config.h"
@@ -56,7 +57,7 @@ void Hardware::begin() {
   canvas=new HiresCanvas();if(!canvas||!canvas->getBuffer()){Serial.println("FATAL framebuffer");while(true)delay(1000);}
   drawSplash(*this);flush();
   brightness(config.brightness);
-  pinMode(pins::button,INPUT_PULLUP);
+  button::begin(pins::button);
   output(pins::led,!pins::ledOn);output(pins::adcEnable,LOW);pinMode(pins::battery,INPUT);
   setGps(config.gps);
   fsOk=LittleFS.mounted(); // mounted by main.cpp before the settings were read
@@ -81,18 +82,11 @@ static uint16_t batteryRead() {
   digitalWrite(pins::adcEnable,LOW);
   return uint16_t(3000.f*pins::batteryScale*(raw/8)/4096);
 }
-int Hardware::readKey() {
-  static bool held=false,longSent=false,veryLongSent=false;static uint32_t down=0;
-  bool pressed=digitalRead(pins::button)==LOW;
-  if(pressed && !held) {held=true;longSent=veryLongSent=false;down=millis();}
-  if(pressed && held && !longSent && millis()-down>=800) {longSent=true;keyCount++;lastKey=0xa3;return 0xa3;}
-  if(pressed && held && !veryLongSent && millis()-down>=5000) {veryLongSent=true;keyCount++;lastKey=0xa4;return 0xa4;} // still held at 5 s (after 0xa3)
-  if(!pressed && held) {held=false;if(!longSent && millis()-down>30){keyCount++;lastKey=13;return 13;}}
-  return 0;
-}
+int Hardware::readKey() {int key=button::read();if(key){keyCount++;lastKey=key;}return key;}
 // Off: backlight, Vext (TFT, GPS), GPS enable, LED and the front end off, the SX1262 deselected; System OFF
 // keeps the levels. The USER button wakes it.
 void Hardware::powerDown(bool started) {
+  button::stop();
   if(started){brightness(0);setGps(false);}
   light(0);output(pins::vext,!pins::vextOn);output(pins::gpsEnable,!pins::gpsOn);output(pins::led,!pins::ledOn);
   output(pins::femEnable,LOW);output(pins::femTx,LOW);output(pins::femPower,LOW);output(pins::adcEnable,LOW);output(pins::radioCs,HIGH);
