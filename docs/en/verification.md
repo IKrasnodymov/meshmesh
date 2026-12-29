@@ -9,7 +9,9 @@
 > the repeater console. M9 (boot 405) and V4 (771; it is a V4.3 with the KCT8103L) run `a71dec9` with the same settings, keys and
 > history. M9 ↔ T114: channel data both ways, a signature, ACK. V4 without the LNA: a distant node −80 → −105 dBm, the T114 on the desk −40 dBm instead of an
 > overload, and the T114 hears V4 as before. **Not checked:** MeshCore Open Advanced on a phone, the LNA on V4 R8 and T096, the benefit in a noisy
-> band, the app on a phone over Bluetooth; the full `finish_on_hardware.py` run was not done.
+> band, cyr2lat in the app on a phone; the full `finish_on_hardware.py` run was not done.
+> **The app on a phone** (NX729J, Android 15, the published APK 0.26.0+1013101, a T114 over Bluetooth): updating over 0.25.1 kept the data and the link came
+> back by itself; in a temporary channel with the M9 a message left compressed (36 bytes instead of 57) and reached the M9 as `mcmp3:…`; the M9's answer was opened in the chat and in the notification of the app in the background.
 
 > **0.36.2: the logo on the boot screen** (26 December 2026). While a board starts, every board with a display shows the logo and the name (M9 and T-Deck
 > also the version) instead of a line of text (`include/Splash.h`; pictures of four sizes in `include/Logo.h`, written by `tools/logo.py`). **Checked:**
