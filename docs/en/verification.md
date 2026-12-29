@@ -1,5 +1,11 @@
 # MeshMesh verification
 
+> **0.37.2: presses of the single button are kept while the board is busy** (29 December 2026, a report in issue #12: quick counting threw the user into the menu). A received advert stopped the main
+> loop of the T114 for 0.8–1.9 s (its signature is checked) and the button was not read meanwhile. **Checked** with a temporary build that presses the button's pin itself:
+> T114 with the loop busy for 1.9 s: 0.37.1 counted 0 of 8 presses, 0.37.2 counted 8 of 8 and 12 of 12, and 11 of 12 while signing an advert (40 ms pauses); a hold is recognised. V4: 8 of 8, 12 of 12.
+> The clean image `6cc116b` runs on the T114 (boot 39) and V4 (774) with the same settings, keys and history; the M9 has a keyboard and stays on 0.37.1. The Chinese T114 image is 709036 bytes. **Not checked:** presses
+> by a finger, the other one-button boards (built only), light sleep with the new button sampling.
+
 > **0.37.1 / Android 0.26.1: a GPS that is switched off is not a module fault** (29 December 2026). The page, the app and the M9/T-Deck screen counted a GPS switched off in
 > the settings as a fault ("Modules: 1 fault"); now they say "off", and a GPS that is on but silent is still a fault. The T-Deck no longer counts the clock, compass and IMU it does not have.
 > **Checked:** the page's code in eight GPS states and on the answers of three boards, 0 faults; the M9 screen in `tools/ui_preview`; the M9 (boot 406), V4 (772) and T114 (33)
