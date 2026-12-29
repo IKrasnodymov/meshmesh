@@ -438,14 +438,14 @@ function messageLimit(){return isChan(recipient)?(status.public_message_limit||1
 
 // Compression of messages, per conversation, in the app only (PackedApi.kt): 'mcmp' — MCMP v3 of MeshCore Open Advanced,
 // 'cyr2lat' — Latin look-alikes of Cyrillic letters. The board and this page in a browser keep an "mcmp3:…" text closed.
-const canPack=typeof window.MeshNative?.pack==='function',PACK_NAMES={mcmp:'MCMP v3',cyr2lat:'cyr2lat'};let packing=store('pack')||{},packedAs=null;
+const PACK_NAMES={mcmp:'MCMP v3',cyr2lat:'cyr2lat'};let canPack=typeof globalThis.MeshNative?.pack==='function',packing=store('pack')||{},packedAs=null; // the site's pictures turn canPack on (tools/web_shots.py)
 if(canPack)MeshNative.setPacking(JSON.stringify(packing));
 function packed(text,mode=canPack&&packing[recipient]){if(!mode||!text.trim())return{bytes:bytes(text),text};const key=mode+text; // asked again at every render
  if(packedAs?.key!==key)try{packedAs={key,...JSON.parse(MeshNative.pack(text,mode))}}catch{return{bytes:bytes(text),text}}
  return packedAs}
 function sealPacked(m){if(/^mcmp[23]:/.test(m.text)){m.sealed=true;m.packed='MCMP';m.text=canPack?L('Сжатое сообщение (MCMP): не удалось раскрыть'):L('Сжатое сообщение (MCMP): откройте в приложении MeshMesh')}return m}
 function packRow(id){if(!canPack)return'';const mode=packing[id]||'';
- return `<div class="set"><span class="name">${L`Сжатие сообщений`}<small>${mode==='mcmp'?L`Текст в 2–4 раза короче. Прочтут MeshMesh и MeshCore Open Advanced; другие приложения и экраны плат покажут набор знаков`:mode==='cyr2lat'?L`Русские буквы заменяются похожими латинскими: короче и читается везде`:L`Сообщения уходят как есть; сжатые MCMP раскрываются всегда`}</small></span><select data-pack="${esc(id)}"><option value="">${L`Нет`}</option>${Object.entries(PACK_NAMES).map(([k,n])=>`<option value="${k}"${k===mode?' selected':''}>${n}</option>`).join('')}</select></div>`}
+ return `<div class="set"><span class="name">${L`Сжатие сообщений`}<small>${mode==='mcmp'?L`Текст в 2–4 раза короче. Прочтут MeshMesh и MeshCore Open Advanced; в других приложениях и на экранах плат его не прочесть`:mode==='cyr2lat'?L`Русские буквы заменяются похожими латинскими: короче и читается везде`:L`Сообщения уходят как есть; сжатые MCMP раскрываются всегда`}</small></span><select data-pack="${esc(id)}"><option value="">${L`Нет`}</option>${Object.entries(PACK_NAMES).map(([k,n])=>`<option value="${k}"${k===mode?' selected':''}>${n}</option>`).join('')}</select></div>`}
 document.addEventListener('change',e=>{const id=e.target.dataset?.pack;if(id===undefined)return;if(e.target.value)packing[id]=e.target.value;else delete packing[id];store('pack',packing);MeshNative.setPacking(JSON.stringify(packing));render()});
 
 // Notifications of the page and the app: per kind (direct, channels, Public) "all", "mention" (the "@[name]" of

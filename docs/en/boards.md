@@ -58,6 +58,14 @@ The default radio parameters are shared (868.731 MHz, 62.5 kHz, SF8, CR4/6, 10 d
 Power limit: Station G2 — 19 dBm (amplifier output about 27 dBm; more at its input
 damages it), T-LoRa (SX1276) — 20 dBm, the rest — 22 dBm.
 
+Since 0.37.0 the receive gain can be lowered when strong nodes are near or the band is noisy: "Radio" on the page and in the app,
+`set {"rx_boost":false}`, `set {"lna":false}` or the repeater console (`docs/en/repeater.md`). Both are on by default, as in MeshCore.
+
+- **Boosted receive** (`rx_boost`) is a mode of the transceiver. Every board has it except T-LoRa and T-Beam with SX1276 and Station G2.
+- **LNA** (`lna`) is the receive amplifier before the transceiver. It can be bypassed only on boards with the KCT8103L: Heltec V4.3, V4
+  with 8 MB PSRAM and T096. Heltec V4.2 has the GC1109, whose LNA is always on in receive, so that board has no such setting and `rx_boost`
+  is what remains. The board detects its front end by itself.
+
 Since 0.35.0 the picture can be turned by 180° when a case holds the board the other way: "Settings → Turn the screen over" on the board,
 "Screen and device" on the page, `set {"flip":true}`. It works on ESP32 boards with an OLED and on the Wireless Tracker; nRF52, e-ink,
 M9 and T-Deck do not have it.

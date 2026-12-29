@@ -17,7 +17,7 @@ signal radar and a web/Android interface. Install it from the browser on the sit
 <img src="site/img/m9-radar-ru.png" width="32%" alt="Радар">
 </p>
 
-Лицензия — [MIT](LICENSE). MeshCore в `lib/MeshCore` — под своей лицензией MIT. Эмодзи на экранах нарисованы по [Twemoji](https://github.com/jdecked/twemoji) (Twitter, Inc и другие авторы, [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+Лицензия — [MIT](LICENSE). MeshCore в `lib/MeshCore` — под своей лицензией MIT. Эмодзи на экранах нарисованы по [Twemoji](https://github.com/jdecked/twemoji) (Twitter, Inc и другие авторы, [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Формат MCMP и его языковая модель в приложении — из [MeshCore Open Advanced](https://github.com/HDDen/meshcore-open) (MIT, © 2025 zjs81).
 
 ## 0.14.1 — flash и NVS на платах сообщества
 

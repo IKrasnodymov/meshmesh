@@ -8,7 +8,7 @@
  "Сжатое сообщение (MCMP): не удалось раскрыть": "Message compressé (MCMP) : ouverture impossible",
  "Сжатое сообщение (MCMP): откройте в приложении MeshMesh": "Message compressé (MCMP) : ouvrez-le dans l’app MeshMesh",
  "Сжатие сообщений": "Compression des messages",
- "Текст в 2–4 раза короче. Прочтут MeshMesh и MeshCore Open Advanced; другие приложения и экраны плат покажут набор знаков": "Texte 2 à 4 fois plus court. MeshMesh et MeshCore Open Advanced savent le lire ; les autres apps et les écrans des cartes affichent une suite de caractères",
+ "Текст в 2–4 раза короче. Прочтут MeshMesh и MeshCore Open Advanced; в других приложениях и на экранах плат его не прочесть": "Texte 2 à 4 fois plus court. MeshMesh et MeshCore Open Advanced savent le lire ; les autres apps et les écrans des cartes, non",
  "Русские буквы заменяются похожими латинскими: короче и читается везде": "Les lettres cyrilliques sont remplacées par des lettres latines semblables : plus court et lisible partout",
  "Сообщения уходят как есть; сжатые MCMP раскрываются всегда": "Les messages partent tels quels ; les MCMP reçus sont toujours ouverts",
  "Нет": "Aucune",

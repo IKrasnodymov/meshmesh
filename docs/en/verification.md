@@ -1,5 +1,14 @@
 # MeshMesh verification
 
+> **0.37.0 / Android 0.26.0: MCMP compression, channel data, receive gain** (29 December 2026, `docs/en/channels.md`, `docs/en/companion.md`,
+> `docs/en/boards.md`). **Checked:** the app's codec gives the same bytes as the examples of the MCMP v3 description; builds of 13 boards, the Chinese
+> T114 image fits; `tools/mesh_sim` with a compressed message through a repeater and damaged data. T114 (boot 32) and GAT562 (79) run
+> `ec02dcc` with the same settings and keys. Between them on the air (`tools/companion_check.py --data`): channel data both ways, the `mcmp3:…` entry
+> in the history, a signature, direct messages with ACK. The app in the emulator with T114 over USB: a message of 101 → 36 bytes received by GAT562, an
+> incoming one opened in the chat and in a notification, cyr2lat delivered with ACK, the gain switched off and on from the page, by command and from
+> the repeater console. **Not checked:** MeshCore Open Advanced on a phone, the LNA on Heltec V4.3, V4 R8 and T096 (we have none), the effect of the
+> gain on reception, the app on a phone over Bluetooth; M9 and V4 were not updated.
+
 > **0.36.2: the logo on the boot screen** (26 December 2026). While a board starts, every board with a display shows the logo and the name (M9 and T-Deck
 > also the version) instead of a line of text (`include/Splash.h`; pictures of four sizes in `include/Logo.h`, written by `tools/logo.py`). **Checked:**
 > renders in `tools/ui_preview` for M9, T114, 160×80 and OLED, builds; the Chinese T114 image fits.

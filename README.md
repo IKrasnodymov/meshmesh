@@ -109,7 +109,7 @@ third repeater. Not implemented: voice, route planning, OTA updates.
 
 ## License
 
-[MIT](LICENSE). Bundled MeshCore (`lib/MeshCore`) keeps its own MIT license. Screen emoji are drawn from [Twemoji](https://github.com/jdecked/twemoji) graphics by Twitter, Inc and other contributors, [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data ©
+[MIT](LICENSE). Bundled MeshCore (`lib/MeshCore`) keeps its own MIT license. Screen emoji are drawn from [Twemoji](https://github.com/jdecked/twemoji) graphics by Twitter, Inc and other contributors, [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). The MCMP format and its language model in the app come from [MeshCore Open Advanced](https://github.com/HDDen/meshcore-open) (MIT, © 2025 zjs81). Map data ©
 [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. The radar idea follows
 the RSSI tracker and radar HUDs by [Stevee87](https://github.com/Stevee87).
 

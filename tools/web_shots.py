@@ -42,6 +42,9 @@ SHOTS = {
     'web-board': ('board/3F2A', '', '', False),
     'web-again': ('chat/B0B5A11E7C42D9E3', '', "const m=history.filter(x=>x.outgoing&&x.destination==='B0B5A11E7C42D9E3').pop();m.status=4;renderChat();scrollTo(0,document.body.scrollHeight)", False),
     'web-search': ('chats', '', "$('findText').value='V4';renderFound()", False),
+    # Compression of messages, a setting of the app: the channel's card, then a chat with opened messages.
+    'web-pack': ('chat/B0B5A11E7C42D9E3', '', "canPack=true;packing={B0B5A11E7C42D9E3:'mcmp'};sealPacked=m=>{m.packed='MCMP';return m};history.forEach(sealPacked);renderChat();scrollTo(0,document.body.scrollHeight)", False),
+    'web-pack-set': ('chinfo/FF9C8B7A6D5E4F30', '', "canPack=true;packing={FF9C8B7A6D5E4F30:'mcmp'};render();document.querySelector('[data-pack]').scrollIntoView({block:'center'})", False),
     'web-radio': ('radio', '', '', False),
     # The networks catalogue: a network chosen in the list, then a test that runs (state of the page only).
     'web-networks': ('radio', '', "netAction('open').then(()=>{netPick.net='mow-01';renderNetList()})", False),

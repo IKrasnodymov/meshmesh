@@ -8,7 +8,7 @@
  "Сжатое сообщение (MCMP): не удалось раскрыть": "Mensagem comprimida (MCMP): não foi possível abrir",
  "Сжатое сообщение (MCMP): откройте в приложении MeshMesh": "Mensagem comprimida (MCMP): abra no app MeshMesh",
  "Сжатие сообщений": "Compressão de mensagens",
- "Текст в 2–4 раза короче. Прочтут MeshMesh и MeshCore Open Advanced; другие приложения и экраны плат покажут набор знаков": "O texto fica de 2 a 4 vezes mais curto. MeshMesh e MeshCore Open Advanced conseguem ler; outros apps e as telas das placas mostram uma sequência de caracteres",
+ "Текст в 2–4 раза короче. Прочтут MeshMesh и MeshCore Open Advanced; в других приложениях и на экранах плат его не прочесть": "O texto fica de 2 a 4 vezes mais curto. MeshMesh e MeshCore Open Advanced conseguem ler; outros apps e as telas das placas, não",
  "Русские буквы заменяются похожими латинскими: короче и читается везде": "Letras cirílicas são trocadas por latinas parecidas: mais curto e legível em qualquer lugar",
  "Сообщения уходят как есть; сжатые MCMP раскрываются всегда": "As mensagens saem como estão; as MCMP recebidas são sempre abertas",
  "Нет": "Nenhuma",

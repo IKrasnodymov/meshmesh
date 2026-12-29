@@ -271,6 +271,8 @@
  "shot.web-msg-path": "Przychodząca: skoki przez przekaźniki i sygnał",
  "shot.web-msg-echoes": "Twoja wiadomość: przekaźniki, które ją powtórzyły",
  "news.path": "<b>Nowość:</b> ścieżka pakietu — przez które przekaźniki przeszła wiadomość i kto powtórzył twoją",
+ "f.mcmp.t": "Kompresja wiadomości",
+ "f.mcmp.d": "Aplikacja otwiera i wysyła wiadomości MCMP, tak jak MeshCore Open Advanced: tekst rosyjski i angielski jest 2–4 razy krótszy i zajmuje mniej czasu w eterze.",
  "f.alerts.t": "Powiadomienia",
  "f.alerts.d": "Wybierz, o czym chcesz wiedzieć: wiadomości prywatne, kanały i Public — wszystkie, tylko wzmianki lub wyłączone, a każdy czat osobno. Wzmianka to Twoje @[imię] lub słowo kluczowe. Do tego szachy, nowe węzły, godziny ciszy i lista z filtrami i sortowaniem. W interfejsie WWW i aplikacji na Androida. W aplikacji: jedno powiadomienie na czat, z odpowiedzią i „Oznacz jako przeczytane” prosto z paska.",
  "shot.web-alerts-feed": "Lista: wzmianki, filtry i kolejność",
@@ -341,6 +343,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>Nowość:</b> płytki zużywają mniej baterii, wiadomości docierają pewniej, a T096 i Wireless Tracker używają całego ekranu w kolorze",
+ "news.mcmp": "<b>Nowość:</b> kompresja wiadomości MCMP — tekst 2–4 razy krótszy, razem z MeshCore Open Advanced",
  "news.app": "<b>Nowość:</b> aplikacja na Androida — odpowiedź prosto z powiadomienia, połączenie z płytką wraca samo, mniejsze zużycie baterii w tle, nowe logo",
  "news.backup": "<b>Nowość:</b> kopia zapasowa — ustawienia, kanały, kontakty i klucz węzła w jednym pliku, do przywrócenia na tej samej lub innej płytce",
  "news.netfind": "<b>Nowość:</b> wyszukiwanie sieci w eterze — w pobliżu innego miasta płytka sama znajduje lokalną sieć",
@@ -382,6 +385,8 @@
  "f.resend.d": "Płytka nasłuchuje przed nadaniem i czeka, gdy odbiera inny pakiet. Wiadomość w kanale, której nie przekazał żaden przekaźnik, sama trafia w eter jeszcze raz jako ten sam pakiet, więc nikt nie zobaczy jej podwójnie. Wiadomość, która nie dotarła, ma przycisk „Wyślij ponownie” na stronie, w aplikacji i na ekranach. Strona i aplikacja przeszukują też czaty, a poza Europą ustawienia swojego kraju wybiera się z listy (863–870 i 902–928 MHz). Aplikacja pokazuje potwierdzenie dostarczenia w kilka sekund i sama łączy się ponownie z płytką, gdy Bluetooth się zerwie.",
  "shot.m9-chat-resend": "M9: OK wysyła ponownie niedostarczoną wiadomość",
  "shot.heltec-resend-menu": "Jeden przycisk: „Wyślij ponownie” w menu wiadomości",
+ "shot.web-pack": "Aplikacja: czat ze skompresowanymi wiadomościami",
+ "shot.web-pack-set": "Kompresję ustawia się dla każdego czatu",
  "shot.web-again": "Strona i aplikacja: niedostarczona wiadomość",
  "shot.web-search": "Strona i aplikacja: wyszukiwanie we wszystkich czatach"
 }

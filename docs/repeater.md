@@ -84,8 +84,9 @@ CLI; пример для схемы Московского региона и п�
 - `erase` удаляет только файлы сервера, а не всю файловую систему: на ней данные MeshMesh.
 - `set prv.key` меняет общий ключ узла, то есть и ключ обычного режима.
 - Посты комнаты сохраняются на LittleFS.
-- Нет мостов (RS232/ESP-NOW), OTA (`start ota`), энергосбережения и ручного усиления приёма:
-  `set radio.rxgain` отвечает «unsupported», усилением управляет MeshMesh.
+- Нет мостов (RS232/ESP-NOW), OTA (`start ota`) и энергосбережения.
+- Усиление приёма (с 0.37.0): `set radio.rxgain on|off` — усиленный режим трансивера, `set radio.fem.rxgain on|off` — LNA
+  внешнего усилителя, где его можно обойти. Это те же настройки, что «Радио» на странице (`docs/boards.md`).
 
 Код:
 - `src/MeshServer.cpp`: общий `ServerMesh`, `RepeaterMesh`, `RoomMesh` — перенос examples MeshCore

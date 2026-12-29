@@ -271,6 +271,8 @@
  "shot.web-msg-path": "In arrivo: salti tra ripetitori e segnale",
  "shot.web-msg-echoes": "Il tuo messaggio: i ripetitori che lo hanno ripetuto",
  "news.path": "<b>Novità:</b> percorso del pacchetto — da quali ripetitori è passato un messaggio e chi ha ripetuto il tuo",
+ "f.mcmp.t": "Compressione dei messaggi",
+ "f.mcmp.d": "L’app apre e invia messaggi MCMP, come MeshCore Open Advanced: il testo russo e inglese è da 2 a 4 volte più corto e occupa meno tempo in aria.",
  "f.alerts.t": "Notifiche",
  "f.alerts.d": "Scegli di cosa essere avvisato: messaggi diretti, canali e Public — tutti, solo menzioni o disattivati, e ogni chat per conto suo. Una menzione è il tuo @[nome] o una parola chiave. Inoltre scacchi, nuovi nodi, ore di silenzio e un elenco con filtri e ordinamento. Nell'interfaccia web e nell'app Android. Nell’app: una notifica per chat, con risposta e «Segna come letto» direttamente dal pannello.",
  "shot.web-alerts-feed": "Elenco: menzioni, filtri e ordine",
@@ -341,6 +343,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>Novità:</b> le schede consumano meno batteria, i messaggi arrivano in modo più affidabile, T096 e Wireless Tracker usano tutto lo schermo a colori",
+ "news.mcmp": "<b>Novità:</b> compressione MCMP dei messaggi — testo da 2 a 4 volte più corto, insieme a MeshCore Open Advanced",
  "news.app": "<b>Novità:</b> l’app Android — rispondi dalla notifica, il collegamento con la scheda torna da solo e consuma meno batteria in background, e un nuovo logo",
  "news.backup": "<b>Novità:</b> backup — impostazioni, canali, contatti e chiave del nodo in un file, ripristinabili sulla stessa scheda o su un’altra",
  "news.netfind": "<b>Novità:</b> ricerca di rete via radio — vicino a un’altra città la scheda trova da sola la rete locale",
@@ -382,6 +385,8 @@
  "f.resend.d": "La scheda ascolta prima di trasmettere e aspetta mentre arriva un altro pacchetto. Un messaggio di canale che nessun ripetitore ha ritrasmesso va in onda da solo ancora una volta, come lo stesso pacchetto, quindi nessuno lo vede due volte. Un messaggio non arrivato ha il pulsante «Invia di nuovo» sulla pagina, nell'app e sugli schermi. La pagina e l'app cercano anche nelle chat e fuori dall'Europa le impostazioni del paese si scelgono da un elenco (863–870 e 902–928 MHz). L’app mostra la conferma di consegna in pochi secondi e si ricollega da sola alla scheda se il Bluetooth cade.",
  "shot.m9-chat-resend": "M9: OK invia di nuovo un messaggio non consegnato",
  "shot.heltec-resend-menu": "Un pulsante: «Invia di nuovo» nel menu del messaggio",
+ "shot.web-pack": "App: una chat con messaggi compressi",
+ "shot.web-pack-set": "La compressione si imposta per ogni chat",
  "shot.web-again": "Pagina e app: un messaggio non consegnato",
  "shot.web-search": "Pagina e app: ricerca in tutte le chat"
 }

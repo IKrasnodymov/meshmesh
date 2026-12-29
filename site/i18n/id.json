@@ -271,6 +271,8 @@
  "shot.web-msg-path": "Masuk: lompatan melalui repeater dan sinyal",
  "shot.web-msg-echoes": "Pesan Anda: repeater yang mengulanginya",
  "news.path": "<b>Baru:</b> jalur paket — repeater mana yang membawa pesan dan siapa yang mengulang pesan Anda",
+ "f.mcmp.t": "Kompresi pesan",
+ "f.mcmp.d": "Aplikasi membuka dan mengirim pesan MCMP, seperti MeshCore Open Advanced: teks Rusia dan Inggris jadi 2–4 kali lebih pendek dan lebih singkat di udara.",
  "f.alerts.t": "Notifikasi",
  "f.alerts.d": "Pilih apa yang diberitahukan: pesan pribadi, kanal, dan Public — semua, hanya sebutan, atau mati, dan setiap obrolan tersendiri. Sebutan adalah @[nama] Anda atau kata kunci. Juga catur, node baru, jam tenang, dan umpan dengan filter serta urutan. Di antarmuka web dan aplikasi Android. Di aplikasi: satu notifikasi per obrolan, dengan balasan dan “Tandai sudah dibaca” langsung dari panel.",
  "shot.web-alerts-feed": "Umpan: sebutan, filter, dan urutan",
@@ -341,6 +343,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>Baru:</b> papan lebih hemat baterai, pesan lebih andal sampai, T096 dan Wireless Tracker memakai seluruh layar berwarna",
+ "news.mcmp": "<b>Baru:</b> kompresi pesan MCMP — teks 2–4 kali lebih pendek, bersama MeshCore Open Advanced",
  "news.app": "<b>Baru:</b> aplikasi Android — balas langsung dari notifikasi, koneksi ke papan pulih sendiri, lebih hemat baterai di latar belakang, logo baru",
  "news.backup": "<b>Baru:</b> cadangan — pengaturan, kanal, kontak, dan kunci node dalam satu file, dipulihkan ke papan yang sama atau lain",
  "news.netfind": "<b>Baru:</b> cari jaringan lewat udara — di dekat kota lain papan menemukan jaringan lokal sendiri",
@@ -382,6 +385,8 @@
  "f.resend.d": "Papan mendengarkan sebelum mengirim dan menunggu selama paket lain sedang masuk. Pesan kanal yang tidak terdengar diteruskan oleh repeater mana pun dipancarkan sekali lagi dengan sendirinya sebagai paket yang sama, jadi tidak ada yang melihatnya dua kali. Pesan yang tidak sampai punya tombol “Kirim lagi” di halaman, di aplikasi, dan di layar. Halaman dan aplikasi juga mencari di obrolan, dan di luar Eropa pengaturan negara dipilih dari daftar (863–870 dan 902–928 MHz). Aplikasi menampilkan tanda terkirim dalam beberapa detik dan tersambung lagi sendiri ke papan jika Bluetooth terputus.",
  "shot.m9-chat-resend": "M9: OK mengirim lagi pesan yang tidak sampai",
  "shot.heltec-resend-menu": "Satu tombol: “Kirim lagi” di menu pesan",
+ "shot.web-pack": "Aplikasi: chat dengan pesan terkompresi",
+ "shot.web-pack-set": "Kompresi diatur per chat",
  "shot.web-again": "Halaman dan aplikasi: pesan yang tidak sampai",
  "shot.web-search": "Halaman dan aplikasi: pencarian di semua obrolan"
 }

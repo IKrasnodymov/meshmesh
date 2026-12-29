@@ -37,7 +37,7 @@ Existing contacts and manual import remain available. See `autoadd` and `max_con
 
 ## What works
 
-Protocol version 10 (`examples/companion_radio` of MeshCore companion-v1.17.1), code in `src/Companion.inc`.
+Protocol version 13 (`examples/companion_radio` of MeshCore companion-v1.17.1; 10 before 0.37.0), code in `src/Companion.inc`.
 
 - Device and node information: name, key, radio parameters, power.
 - Contacts: the list (also only those changed since a given mark), lookup by key, adding, editing,
@@ -52,6 +52,10 @@ Protocol version 10 (`examples/companion_radio` of MeshCore companion-v1.17.1), 
   path hash size (since 0.11.0, `CMD_SET_PATH_HASH_MODE`: mode 0–2 = 1–3 bytes; the same setting as
   “Path hash size” on the board), battery and storage, core, radio and packet statistics, restart.
 - Messages sent from the app are kept in the board's history and shown on the screen and the web page.
+- Since 0.37.0, channel data (`CMD_SEND_CHANNEL_DATA` 62, frame 27 on reception): MeshCore Open Advanced uses them for compressed
+  MCMP messages and pictures. Before, the board answered "unsupported" and such a message turned red at once. A received compressed message
+  also goes to the board's history (`docs/en/channels.md`); one sent by the app in this form does not and stays in the app only.
+  Also data signing with the node's key (33–35, up to 2048 bytes) and sending a ready packet (65).
 - Since 0.10.0, MeshCore repeaters and rooms (stock ones and MeshMesh in a server mode): login with a
   password (admin, member, guest), CLI commands and their replies, status, telemetry and binary requests
   (neighbours, access list), anonymous requests, room posts with ACK and the room's posts (signed messages
@@ -88,7 +92,7 @@ BW 62.5/125/250/500 kHz), the name up to 24 bytes of UTF-8, a channel name by th
 
 The board answers these commands with "unsupported" (`ERR_CODE_UNSUPPORTED_CMD`):
 
-- raw packets, channel data, data signing;
+- raw data (`CMD_SEND_RAW_DATA`);
 - answers to other nodes' telemetry requests (as on stock firmware by default: "deny"), so a path
   discovery to a MeshMesh node in the normal mode gets no answer; repeaters and rooms answer;
 - coordinates for the advert set from the app (the position comes from the board's GPS), other

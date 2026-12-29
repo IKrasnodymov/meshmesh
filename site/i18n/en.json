@@ -271,6 +271,8 @@
  "shot.web-msg-path": "Incoming: hops through repeaters and the signal",
  "shot.web-msg-echoes": "Your message: the repeaters that repeated it",
  "news.path": "<b>New:</b> packet path — which repeaters carried a message and who repeated yours",
+ "f.mcmp.t": "Message compression",
+ "f.mcmp.d": "The app opens and sends MCMP messages, like MeshCore Open Advanced: Russian and English text gets 2–4 times shorter and spends less time on the air.",
  "f.alerts.t": "Notifications",
  "f.alerts.d": "Choose what to be told about: direct messages, channels and Public — all, mentions only or off, and each chat on its own. A mention is your @[name] or a keyword. Also chess, new nodes, quiet hours, and a feed with filters and sorting. In the web interface and the Android app. In the app: one notification per chat, with a reply and “Mark as read” right in the shade.",
  "shot.web-alerts-feed": "Feed: mentions, filters and order",
@@ -341,6 +343,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>New:</b> boards use less battery, messages get through more reliably, and the T096 and Wireless Tracker fill the whole screen in colour",
+ "news.mcmp": "<b>New:</b> MCMP message compression — text 2–4 times shorter, together with MeshCore Open Advanced",
  "news.app": "<b>New:</b> the Android app — reply right in a notification, the link to the board comes back by itself, less battery in the background, a new logo",
  "news.backup": "<b>New:</b> backup — settings, channels, contacts and the node key in one file, restored to the same or another board",
  "news.netfind": "<b>New:</b> network search on air — near another city the board finds the local network by itself",
@@ -382,6 +385,8 @@
  "f.resend.d": "The board listens before it sends and waits while another packet is arriving. A channel message that no repeater was heard passing on goes on air once more by itself, as the same packet, so nobody sees it twice. A message that did not arrive has a Send again button on the page, in the app and on the screens. The page and the app also search your chats, and outside Europe a board takes its country's settings from a list (863–870 and 902–928 MHz). The app shows the delivery mark within a few seconds and reconnects to the board by itself when Bluetooth drops.",
  "shot.m9-chat-resend": "M9: OK sends an undelivered message again",
  "shot.heltec-resend-menu": "One button: Send again in the message menu",
+ "shot.web-pack": "App: a chat with compressed messages",
+ "shot.web-pack-set": "Compression is set per chat",
  "shot.web-again": "Page and app: an undelivered message",
  "shot.web-search": "Page and app: search in all chats"
 }

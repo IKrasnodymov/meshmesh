@@ -8,7 +8,7 @@
  "Сжатое сообщение (MCMP): не удалось раскрыть": "Sıkıştırılmış mesaj (MCMP): açılamadı",
  "Сжатое сообщение (MCMP): откройте в приложении MeshMesh": "Sıkıştırılmış mesaj (MCMP): MeshMesh uygulamasında açın",
  "Сжатие сообщений": "Mesaj sıkıştırma",
- "Текст в 2–4 раза короче. Прочтут MeshMesh и MeshCore Open Advanced; другие приложения и экраны плат покажут набор знаков": "Metin 2–4 kat kısalır. MeshMesh ve MeshCore Open Advanced okuyabilir; diğer uygulamalar ve kart ekranları bir dizi karakter gösterir",
+ "Текст в 2–4 раза короче. Прочтут MeshMesh и MeshCore Open Advanced; в других приложениях и на экранах плат его не прочесть": "Metin 2–4 kat kısalır. MeshMesh ve MeshCore Open Advanced okuyabilir; diğer uygulamalar ve kart ekranları okuyamaz",
  "Русские буквы заменяются похожими латинскими: короче и читается везде": "Kiril harfleri benzer Latin harfleriyle değiştirilir: daha kısa ve her yerde okunur",
  "Сообщения уходят как есть; сжатые MCMP раскрываются всегда": "Mesajlar olduğu gibi gider; alınan MCMP mesajları her zaman açılır",
  "Нет": "Yok",

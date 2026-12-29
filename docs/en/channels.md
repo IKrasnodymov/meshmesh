@@ -95,6 +95,30 @@ A direct message without an ACK after three attempts, and a channel message whos
 A channel message goes out as the same packet. A direct one is a new packet, because nodes drop a packet they have seen without
 an ACK. So if only the ACK was lost, the recipient sees the text twice. Messages sent before a restart go out as new ones.
 
+## Message compression (0.37.0 / Android 0.26.0)
+
+The app understands MCMP, the text compression of MeshCore Open Advanced (both sides hold a model of Russian and English text):
+"Привет, как дела? Встречаемся в десять у ретранслятора" takes 36 bytes instead of 101. A shorter message means less airtime and
+more text in one packet. In other languages there is almost no gain.
+
+- **Receiving.** The app always opens `mcmp3:…` and `mcmp2:…` messages: in the chat, in search and in notifications, with an "MCMP"
+  mark under the text. The signature inside a message is not checked.
+- **Sending.** The card of a channel or a node → "Message compression": "None", "MCMP v3" or "cyr2lat". Every chat has its own
+  setting, kept on the phone. The counter under the input field shows the size after compression. A reply from a notification
+  is compressed too. `meshcore://` links, game moves and character sheets go as they are.
+- **cyr2lat** replaces Cyrillic letters with Latin look-alikes: one byte instead of two, readable in any app. Names in square
+  brackets stay as they are.
+- **Board screens and the page in a browser** do not open MCMP, because the model takes 1.8 MB. They say that the message is compressed
+  and has to be opened in the app.
+
+MeshCore Open Advanced normally sends MCMP to a channel as binary data (type 0x0120). A board with 0.37.0 receives it and keeps it in the
+history as `mcmp3:…` text (basE91), so the MeshMesh app shows these messages as well. The app itself sends `mcmp3:…` as plain text: that
+passes through a board with any firmware, and MeshCore Open Advanced reads both forms. A board with firmware older than 0.37.0 does not show
+the binary messages.
+
+Code: `android/.../pack/Mcmp.kt` (codec), `PackedApi.kt` (history and sending), `tools/mcmp_model.py` (the model `assets/mcmp.bin`, made from the
+file of MeshCore Open Advanced with a pinned SHA-256), `compressedMessage` in `src/MeshRadio.cpp`.
+
 ## Limits
 
 - One transceiver: channels work on the current radio profile; a channel on another frequency is not heard.

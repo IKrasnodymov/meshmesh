@@ -7,13 +7,16 @@ APP_PORT is driven as a MeshCore app would drive it ('<' + length + frame); PEER
 The check: device and self info, the peer in the contact list (adverts if needed), a direct message from
 the app with its ACK, one copy on the peer, a direct and a channel message from the peer synced by the app,
 and text commands working again on APP_PORT. Keys are not printed.
+With --data (protocol 13): a signature of this node, and compressed channel data (type 0x0120, MCMP v3 of MeshCore Open
+Advanced) each way through a temporary channel: the app gets the data as they were sent, the history the "mcmp3:" text.
 """
-import argparse, json, struct, sys, time
+import argparse, json, os, struct, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from device import connect, command
 
-CMD_SEND_CHANNEL = 3
+CMD_SEND_CHANNEL, CMD_SIGN_START, CMD_SIGN_DATA, CMD_SIGN_FINISH, CMD_SEND_CHANNEL_DATA = 3, 33, 34, 35, 62
+RESP_CHANNEL_DATA = 27
 CMD_APP_START, CMD_SEND_TXT, CMD_GET_CONTACTS, CMD_SEND_ADVERT, CMD_SYNC_NEXT, CMD_DEVICE_QUERY = 1, 2, 4, 7, 10, 22
 RESP_OK, RESP_ERR, RESP_CONTACTS_START, RESP_CONTACT, RESP_CONTACTS_END, RESP_SELF_INFO, RESP_SENT = 0, 1, 2, 3, 4, 5, 6
 RESP_NO_MORE, RESP_DEVICE_INFO, RESP_CONTACT_MSG, RESP_CHANNEL_MSG = 10, 13, 16, 17
@@ -71,9 +74,60 @@ class App:
             if f[0] == RESP_NO_MORE: return got
             got.append(f)
 
+def unbase91(text):
+    digits = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,./:;<=>?@[]^_`{|}~"'
+    out = bytearray(); bits = held = 0
+    for i in range(0, len(text), 2):
+        v = [digits.index(c) for c in text[i:i + 2]]
+        if len(v) == 1: out.append((bits | v[0] << held) & 255); break
+        v = v[0] + v[1] * 91; bits |= v << held; held += 13 if v & 8191 > 88 else 14
+        while held > 7: out.append(bits & 255); bits >>= 8; held -= 8
+    return bytes(out)
+
+def signature(app, key):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    data = bytes(range(256)) + b'MeshMesh'
+    f = app.call(bytes([CMD_SIGN_START])); limit = struct.unpack('<I', f[2:6])[0]
+    for i in range(0, len(data), 150): assert app.call(bytes([CMD_SIGN_DATA]) + data[i:i + 150])[0] == RESP_OK
+    f = app.call(bytes([CMD_SIGN_FINISH]), 10)
+    Ed25519PublicKey.from_public_bytes(key).verify(f[1:65], data)  # raises when wrong
+    return limit
+
+def text_link(port):
+    """Text commands after frames: the first one closes the link of the app, its answer may follow a frame on the same line."""
+    d = connect(port)
+    try: command(d, 'role')
+    except TimeoutError: pass
+    return d
+
+def datagrams(ports, timeout):
+    """Both boards join a channel with a random key, each sends one compressed message as its app would."""
+    ok = {}; name = 'data check'; secret = os.urandom(16).hex(); ids = {}
+    link = f'meshcore://channel/add?name=data%20check&secret={secret}'
+    for p in ports:
+        with text_link(p) as d:
+            command(d, 'channel do ' + json.dumps({'action': 'add', 'link': link}, separators=(',', ':')))
+            ids[p] = next((i, c['id']) for i, c in enumerate(json.loads(command(d, 'channels'))['channels']) if c['name'] == name)
+    try:
+        for a, b in (ports, ports[::-1]):
+            sender, receiver = App(a), App(b)
+            for x in (sender, receiver): x.call(bytes([CMD_APP_START]) + bytes(7) + b'data check'); x.sync()
+            body = b'\0' + struct.pack('<I', int(time.time())) + bytes.fromhex('007d6a9f41a17e7be0')  # "hello hello hello hello"
+            data = bytes([3]) + b'Ann ' + body
+            sent = sender.call(bytes([CMD_SEND_CHANNEL_DATA, ids[a][0], 255]) + struct.pack('<H', 0x0120) + data)[0] == RESP_OK
+            receiver.push(PUSH_MSG_WAITING, timeout); got = [f for f in receiver.sync() if f[0] == RESP_CHANNEL_DATA]
+            sender.s.close(); receiver.s.close()
+            with text_link(b) as d: rows = [m for m in json.loads(command(d, 'messages', 15)) if m['destination'] == ids[b][1]]
+            ok[f'data {a[-5:]}->{b[-5:]}'] = {'sent': sent, 'frame': [f[4] == ids[b][0] and f[6:8] == b'\x20\x01' and f[9:] == data for f in got],
+                'history': [m['name'] == 'Ann' and m['text'][:6] == 'mcmp3:' and unbase91(m['text'][6:]) == body for m in rows if not m['outgoing']]}
+    finally:
+        for p in ports:
+            with text_link(p) as d: command(d, 'channel do ' + json.dumps({'action': 'remove', 'channel': ids[p][1]}, separators=(',', ':')))
+    return ok
+
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--port', required=True); a.add_argument('--peer', required=True)
-    a.add_argument('--timeout', type=float, default=60); args = a.parse_args()
+    a.add_argument('--timeout', type=float, default=60); a.add_argument('--data', action='store_true'); args = a.parse_args()
     result = {'checks': {}}; ok = result['checks']
     peer = connect(args.peer); ps = json.loads(command(peer, 'status'))
     peer_key = bytes.fromhex(ps['public_key']); peer_id = ps['node']
@@ -125,11 +179,15 @@ def main():
     while time.monotonic() < deadline and not heard:
         time.sleep(1); heard = [m for m in json.loads(command(peer, 'messages', 15)) if m['text'] == mine and not m['outgoing']]
     ok['channel_time_kept'] = len(heard) == 1 and heard[0]['session'] == stamp
-    # The packets themselves reach the app too (0x88: SNR, RSSI, raw bytes): apps count the repeats by them.
-    ok['heard_packets'] = any(f[0] == PUSH_HEARD and len(f) > 5 and f[2] >= 0x80 for f in app.pushes)
+    # The packets themselves reach the app too (0x88: SNR, RSSI (0: too strong), raw bytes): apps count the repeats by them.
+    ok['heard_packets'] = any(f[0] == PUSH_HEARD and len(f) > 5 and (f[2] >= 0x80 or f[2] == 0) for f in app.pushes)
+    if args.data: result['sign_limit'] = signature(app, my_key)
     # Text commands work again on the app's port.
     app.s.close(); s = connect(args.port); st = json.loads(command(s, 'status'))
     ok['text_after_frames'] = st['node'] == my_id; result['app_rx_tx'] = [st['rx'], st['tx']]
+    if args.data:
+        s.close(); peer.close(); result['data'] = d = datagrams((args.port, args.peer), args.timeout)
+        ok['data'] = all(x == {'sent': True, 'frame': [True], 'history': [True]} for x in d.values())
     print(json.dumps(result, ensure_ascii=False, indent=1))
     return 0 if all(ok.values()) else 1
 

@@ -86,8 +86,9 @@ Differences from the stock `simple_repeater` and `simple_room_server`:
 - `erase` deletes only the server files, not the whole file system: it holds MeshMesh data.
 - `set prv.key` changes the shared node key, i.e. the normal-mode key too.
 - Room posts are saved on LittleFS.
-- No bridges (RS232/ESP-NOW), OTA (`start ota`), power saving or manual receive gain:
-  `set radio.rxgain` replies “unsupported”; gain is controlled by MeshMesh.
+- No bridges (RS232/ESP-NOW), OTA (`start ota`) or power saving.
+- Receive gain (since 0.37.0): `set radio.rxgain on|off` is the boosted mode of the transceiver, `set radio.fem.rxgain on|off`
+  the LNA of the front end where it can be bypassed. These are the settings of “Radio” on the page (`docs/en/boards.md`).
 
 Code:
 - `src/MeshServer.cpp`: shared `ServerMesh`, `RepeaterMesh`, `RoomMesh` — a port of the MeshCore

@@ -12,7 +12,7 @@
                      (off in the nRF52 images: English and Russian only, the T114 needs --without chess or the like)
   backup             copy CURRENT.UF2 and INFO_UF2.TXT from the mounted bootloader drive (0600) into
                      backups/<board>/ (the board from the drive's Board-ID)
-  flash PACKAGE [--lang CODE]  require a backup, enter the bootloader and write the package: a mounted UF2 drive
+  flash PACKAGE [--lang CODE] [--port PORT]  require a backup, enter the bootloader and write the package: a mounted UF2 drive
                      (RESET pressed twice) takes firmware.uf2; the 1200-baud touch of a running
                      MeshMesh opens the serial DFU bootloader, which takes firmware-dfu.zip
                      (adafruit-nrfutil, single bank). Then the running build hash is compared.
@@ -43,6 +43,7 @@ BOARDS = {'gat562_30s': ('gat562-30s', 'GAT562 30S Mesh Kit'), 'heltec_t114': ('
 APP_START, APP_END = 0x26000, 0xD4000
 FAMILY = 0xADA52840
 VID = 0x239A
+PLACE = ''  # the USB port of the board (--port): with several nRF52 boards the others are left alone
 # Backups per board: the bootloader drive's Board-ID, the package target.
 BACKUPS = {'gat562_30s': ROOT / 'backups' / 'gat562', 'heltec_t114': ROOT / 'backups' / 't114',
            'heltec_t096': ROOT / 'backups' / 't096', 'faketec': ROOT / 'backups' / 'faketec'}
@@ -226,8 +227,12 @@ SHA-256 firmware.bin: {digest}
     print(target, len(data), digest)
 
 
+def here(port):
+    return not PLACE or (port.location or '').split(':')[0] == PLACE
+
+
 def app_port():
-    found = [p for p in comports() if p.vid == VID and p.pid & 0xFF00 == 0x8000 and p.device.startswith('/dev/cu.')]
+    found = [p for p in comports() if p.vid == VID and p.pid & 0xFF00 == 0x8000 and p.device.startswith('/dev/cu.') and here(p)]
     return found[0] if len(found) == 1 else None
 
 
@@ -253,7 +258,7 @@ def wait(condition, seconds, what):
 
 
 def dfu_port():
-    found = [p for p in comports() if p.vid == VID and p.pid & 0xFF00 == 0 and p.device.startswith('/dev/cu.')]
+    found = [p for p in comports() if p.vid == VID and p.pid & 0xFF00 == 0 and p.device.startswith('/dev/cu.') and here(p)]
     return found[0].device if len(found) == 1 else None
 
 
@@ -390,6 +395,7 @@ def main():
     f = sub.add_parser('flash')
     f.add_argument('package')
     f.add_argument('--lang', help='screen language of the image (en and ru are in every image)')
+    f.add_argument('--port', help='the board to update when several nRF52 boards are connected')
     args = parser.parse_args()
     if args.command == 'package':
         global WITHOUT, GAMES
@@ -404,6 +410,11 @@ def main():
     elif args.command == 'backup':
         backup()
     else:
+        if args.port:
+            global PLACE
+            PLACE = next(((p.location or '').split(':')[0] for p in comports() if p.device == args.port), '')
+            if not PLACE:
+                raise SystemExit(f'No USB board on {args.port}')
         flash(args.package, args.lang)
 
 

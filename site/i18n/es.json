@@ -271,6 +271,8 @@
  "shot.web-msg-path": "Entrante: saltos por repetidores y la señal",
  "shot.web-msg-echoes": "Su mensaje: los repetidores que lo repitieron",
  "news.path": "<b>Nuevo:</b> ruta del paquete — por qué repetidores pasó un mensaje y quién repitió el suyo",
+ "f.mcmp.t": "Compresión de mensajes",
+ "f.mcmp.d": "La app abre y envía mensajes MCMP, como MeshCore Open Advanced: el texto en ruso e inglés queda de 2 a 4 veces más corto y ocupa menos tiempo en el aire.",
  "f.alerts.t": "Notificaciones",
  "f.alerts.d": "Elige de qué te avisan: mensajes directos, canales y Public — todos, solo menciones o desactivados, y cada chat por separado. Una mención es tu @[nombre] o una palabra clave. Además ajedrez, nodos nuevos, horas de silencio y un historial con filtros y orden. En la interfaz web y la app de Android. En la app, una notificación por chat, con respuesta y «Marcar como leído» desde el panel.",
  "shot.web-alerts-feed": "Historial: menciones, filtros y orden",
@@ -341,6 +343,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>Nuevo:</b> las placas gastan menos batería, los mensajes llegan con más fiabilidad y T096 y Wireless Tracker usan toda la pantalla en color",
+ "news.mcmp": "<b>Nuevo:</b> compresión de mensajes MCMP: texto de 2 a 4 veces más corto, junto con MeshCore Open Advanced",
  "news.app": "<b>Novedad:</b> la app de Android: responda desde la notificación, la conexión con la placa vuelve sola y gasta menos batería en segundo plano, y un logotipo nuevo",
  "news.backup": "<b>Nuevo:</b> copia de seguridad — ajustes, canales, contactos y la clave del nodo en un archivo, restaurables en la misma placa u otra",
  "news.netfind": "<b>Nuevo:</b> búsqueda de red por radio — cerca de otra ciudad la placa encuentra sola la red local",
@@ -382,6 +385,8 @@
  "f.resend.d": "La placa escucha antes de emitir y espera mientras llega otro paquete. Un mensaje de canal que ningún repetidor ha retransmitido sale al aire otra vez por sí solo, como el mismo paquete, así que nadie lo ve dos veces. Un mensaje que no ha llegado tiene el botón «Enviar otra vez» en la página, en la aplicación y en las pantallas. La página y la aplicación también buscan en los chats, y fuera de Europa los ajustes del país se eligen de una lista (863–870 y 902–928 MHz). La aplicación muestra la marca de entrega en pocos segundos y vuelve a conectarse sola a la placa si se corta el Bluetooth.",
  "shot.m9-chat-resend": "M9: OK envía otra vez un mensaje no entregado",
  "shot.heltec-resend-menu": "Un botón: «Enviar otra vez» en el menú del mensaje",
+ "shot.web-pack": "App: un chat con mensajes comprimidos",
+ "shot.web-pack-set": "La compresión se elige en cada chat",
  "shot.web-again": "Página y aplicación: un mensaje no entregado",
  "shot.web-search": "Página y aplicación: búsqueda en todos los chats"
 }

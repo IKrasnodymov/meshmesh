@@ -271,6 +271,8 @@
  "shot.web-msg-path": "Gelen: tekrarlayıcılar üzerinden atlamalar ve sinyal",
  "shot.web-msg-echoes": "Mesajınız: onu tekrarlayan tekrarlayıcılar",
  "news.path": "<b>Yeni:</b> paket yolu — mesajın hangi tekrarlayıcılardan geçtiği ve sizinkini kimin tekrarladığı",
+ "f.mcmp.t": "Mesaj sıkıştırma",
+ "f.mcmp.d": "Uygulama, MeshCore Open Advanced gibi MCMP mesajlarını açar ve gönderir: Rusça ve İngilizce metin 2–4 kat kısalır, yayında daha az yer tutar.",
  "f.alerts.t": "Bildirimler",
  "f.alerts.d": "Neyin bildirileceğini seçin: özel mesajlar, kanallar ve Public — hepsi, yalnızca bahsetmeler ya da kapalı; her sohbet ayrı ayarlanabilir. Bahsetme, sizin @[ad]ınız ya da bir anahtar kelimedir. Ayrıca satranç, yeni düğümler, sessiz saatler ve filtreli, sıralanabilir bir akış. Web arayüzünde ve Android uygulamasında. Uygulamada her sohbet için tek bildirim: yanıt ve “Okundu olarak işaretle” doğrudan panelde.",
  "shot.web-alerts-feed": "Akış: bahsetmeler, filtreler ve sıra",
@@ -341,6 +343,7 @@
  "net.mhz": "MHz",
  "net.km": "km",
  "news.battery": "<b>Yeni:</b> kartlar daha az pil harcıyor, mesajlar daha güvenilir ulaşıyor, T096 ve Wireless Tracker tüm ekranı renkli kullanıyor",
+ "news.mcmp": "<b>Yeni:</b> MCMP mesaj sıkıştırma — MeshCore Open Advanced ile uyumlu, 2–4 kat kısa metin",
  "news.app": "<b>Yeni:</b> Android uygulaması — doğrudan bildirimden yanıt, karta bağlantı kendiliğinden geri gelir, arka planda daha az pil, yeni logo",
  "news.backup": "<b>Yeni:</b> yedekleme — ayarlar, kanallar, kişiler ve düğüm anahtarı tek dosyada, aynı ya da başka karta geri yüklenir",
  "news.netfind": "<b>Yeni:</b> havada ağ arama — başka bir şehre yakınken kart yerel ağı kendisi bulur",
@@ -382,6 +385,8 @@
  "f.resend.d": "Kart göndermeden önce dinler ve başka bir paket gelirken bekler. Hiçbir tekrarlayıcının ilettiği duyulmayan kanal mesajı, aynı paket olarak kendiliğinden bir kez daha yayınlanır; bu yüzden kimse onu iki kez görmez. Ulaşmayan mesajın sayfada, uygulamada ve ekranlarda «Yeniden gönder» düğmesi vardır. Sayfa ve uygulama sohbetlerde arama da yapar; Avrupa dışında ülke ayarları listeden seçilir (863–870 ve 902–928 MHz). Uygulama teslim işaretini birkaç saniyede gösterir ve Bluetooth koptuğunda karta kendiliğinden yeniden bağlanır.",
  "shot.m9-chat-resend": "M9: OK, teslim edilmeyen mesajı yeniden gönderir",
  "shot.heltec-resend-menu": "Tek düğme: mesaj menüsünde «Yeniden gönder»",
+ "shot.web-pack": "Uygulama: sıkıştırılmış mesajlı bir sohbet",
+ "shot.web-pack-set": "Sıkıştırma her sohbet için ayrı ayarlanır",
  "shot.web-again": "Sayfa ve uygulama: teslim edilmeyen mesaj",
  "shot.web-search": "Sayfa ve uygulama: tüm sohbetlerde arama"
 }
