@@ -958,6 +958,7 @@
  "Избыточность кода 4/5 … 4/8": "Ridondanza del codice 4/5 … 4/8",
  "Мощность, dBm": "Potenza, dBm",
  "Настройка чипа, 0–{0} dBm": "Valore del chip radio, 0–{0} dBm",
+ "Мощность чипа, 0–22 dBm. На антенне больше: 10 → около 22 dBm, 22 → около 28 dBm. Проверьте предел для своей страны": "Potenza del chip, 0–22 dBm. All’antenna è maggiore: 10 → circa 22 dBm, 22 → circa 28 dBm. Verifichi il limite del suo Paese",
  "Усиленный приём": "Ricezione potenziata",
  "Повышенное усиление приёмника. Если рядом сильные узлы или шумно, выключите и сравните, сколько пакетов принимается": "Guadagno del ricevitore più alto. Con nodi forti vicini o una banda rumorosa, disattivalo e confronta quanti pacchetti vengono ricevuti",
  "Малошумящий усилитель (LNA)": "Amplificatore a basso rumore (LNA)",

@@ -944,6 +944,7 @@
  "Избыточность кода 4/5 … 4/8": "Code redundancy 4/5 … 4/8",
  "Мощность, dBm": "TX power, dBm",
  "Настройка чипа, 0–{0} dBm": "Chip setting, 0–{0} dBm",
+ "Мощность чипа, 0–22 dBm. На антенне больше: 10 → около 22 dBm, 22 → около 28 dBm. Проверьте предел для своей страны": "Chip power, 0–22 dBm. The antenna gets more: 10 → about 22 dBm, 22 → about 28 dBm. Check the limit in your country",
  "Усиленный приём": "Boosted receive",
  "Повышенное усиление приёмника. Если рядом сильные узлы или шумно, выключите и сравните, сколько пакетов принимается": "Higher receiver gain. With strong nodes nearby or a noisy band, turn it off and compare how many packets are received",
  "Малошумящий усилитель (LNA)": "Low-noise amplifier (LNA)",

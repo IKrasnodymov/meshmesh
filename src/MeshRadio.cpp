@@ -509,7 +509,8 @@ bool MeshRadio::startRadio(bool quiet){
 #endif
  if(ready){
 #if defined(MM_HELTEC_V4)
- extern int heltecFemTx;frontEnd(heltecFemTx);
+ // begin() leaves the SX1262's current protection at 60 mA; full power needs about 118 mA (MeshCore sets 140 too).
+ radio.setCurrentLimit(140);extern int heltecFemTx;frontEnd(heltecFemTx);
 #elif defined(MM_BOARD_T096)
  radio.setCurrentLimit(140);frontEnd(pins::femTx);
 #elif defined(MM_RADIO_SX1276)

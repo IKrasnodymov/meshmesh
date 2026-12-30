@@ -58,6 +58,13 @@ The default radio parameters are shared (868.731 MHz, 62.5 kHz, SF8, CR4/6, 10 d
 Power limit: Station G2 — 19 dBm (amplifier output about 27 dBm; more at its input
 damages it), T-LoRa (SX1276) — 20 dBm, the rest — 22 dBm.
 
+22 dBm is the limit of the SX1262 itself; no setting goes above it. On the Heltec V4 and T096 the board's amplifier then raises the signal: 10 → about 22 dBm at
+the antenna, 22 → about 28 dBm (MeshCore's estimate). The power is set under "Radio" on the page and in the app, on the board's screen, with `set {"power":22}`, or
+with `set tx 22` in the repeater console. Check the limit in your country: the EU allows 25 mW (14 dBm) of radiated power in 868.7–869.2 MHz.
+Before 0.37.3 the current protection of the SX1262 on the V4 stayed at 60 mA (RadioLib's default), so settings above 14 added no power; now it is 140 mA, as on
+the other SX1262 boards. Measured on 30 December 2026 (V4.3, SNR at a distant repeater): no difference at 14, 1.2 dB better at 18 and 2.1 dB better at 22. On our board
+18 and 22 are almost the same: the amplifier is already near its limit.
+
 Since 0.37.0 the receive gain can be lowered when strong nodes are near or the band is noisy: "Radio" on the page and in the app,
 `set {"rx_boost":false}`, `set {"lna":false}` or the repeater console (`docs/en/repeater.md`). Both are on by default, as in MeshCore.
 

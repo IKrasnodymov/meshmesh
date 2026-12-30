@@ -930,6 +930,7 @@
  "Избыточность кода 4/5 … 4/8": "Redundansi kode 4/5 … 4/8",
  "Мощность, dBm": "Daya, dBm",
  "Настройка чипа, 0–{0} dBm": "Pengaturan chip, 0–{0} dBm",
+ "Мощность чипа, 0–22 dBm. На антенне больше: 10 → около 22 dBm, 22 → около 28 dBm. Проверьте предел для своей страны": "Daya chip, 0–22 dBm. Di antena lebih besar: 10 → sekitar 22 dBm, 22 → sekitar 28 dBm. Periksa batas di negara Anda",
  "Усиленный приём": "Penerimaan diperkuat",
  "Повышенное усиление приёмника. Если рядом сильные узлы или шумно, выключите и сравните, сколько пакетов принимается": "Penguatan penerima lebih tinggi. Jika ada node kuat di dekat Anda atau pita bising, matikan lalu bandingkan berapa paket yang diterima",
  "Малошумящий усилитель (LNA)": "Penguat derau rendah (LNA)",

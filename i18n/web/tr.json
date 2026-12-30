@@ -944,6 +944,7 @@
  "Избыточность кода 4/5 … 4/8": "Kod fazlalığı 4/5 … 4/8",
  "Мощность, dBm": "Güç, dBm",
  "Настройка чипа, 0–{0} dBm": "Çip ayarı, 0–{0} dBm",
+ "Мощность чипа, 0–22 dBm. На антенне больше: 10 → около 22 dBm, 22 → около 28 dBm. Проверьте предел для своей страны": "Çip gücü, 0–22 dBm. Antende daha yüksektir: 10 → yaklaşık 22 dBm, 22 → yaklaşık 28 dBm. Ülkenizdeki sınırı kontrol edin",
  "Усиленный приём": "Güçlendirilmiş alım",
  "Повышенное усиление приёмника. Если рядом сильные узлы или шумно, выключите и сравните, сколько пакетов принимается": "Daha yüksek alıcı kazancı. Yakında güçlü düğümler varsa veya bant gürültülüyse kapatın ve kaç paket alındığını karşılaştırın",
  "Малошумящий усилитель (LNA)": "Düşük gürültülü yükselteç (LNA)",

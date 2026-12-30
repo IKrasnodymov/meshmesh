@@ -944,6 +944,7 @@
  "Избыточность кода 4/5 … 4/8": "Fehlerkorrektur 4/5 … 4/8",
  "Мощность, dBm": "TX-Leistung, dBm",
  "Настройка чипа, 0–{0} dBm": "Einstellung des Funkchips, 0–{0} dBm",
+ "Мощность чипа, 0–22 dBm. На антенне больше: 10 → около 22 dBm, 22 → около 28 dBm. Проверьте предел для своей страны": "Leistung des Funkchips, 0–22 dBm. An der Antenne ist es mehr: 10 → etwa 22 dBm, 22 → etwa 28 dBm. Prüfen Sie den Grenzwert Ihres Landes",
  "Усиленный приём": "Verstärkter Empfang",
  "Повышенное усиление приёмника. Если рядом сильные узлы или шумно, выключите и сравните, сколько пакетов принимается": "Höhere Empfängerverstärkung. Bei starken Knoten in der Nähe oder viel Störungen ausschalten und vergleichen, wie viele Pakete empfangen werden",
  "Малошумящий усилитель (LNA)": "Rauscharmer Verstärker (LNA)",
