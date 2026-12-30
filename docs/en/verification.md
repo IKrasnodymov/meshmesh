@@ -1,5 +1,11 @@
 # MeshMesh verification
 
+> **0.37.3 / Android 0.26.2: the full transmit power of the Heltec V4** (30 December 2026, issue #15 and a report by a V4 owner). The SX1262's current protection stayed at 60 mA on the V4
+> (RadioLib's default), so settings above 14 added no power; now it is 140 mA. On the V4 and T096 the page says what the setting means at the antenna. **Checked** on a V4.3 with a trace
+> T114 → V4 → a distant repeater → back (the SNR at which the distant node hears the V4), alternating 60/140 mA on one build, 5–10 readings each: 14 dBm gave −9.2/−9.4 dB, 18 gave −9.6/−8.4,
+> 22 gave −10.6/−8.4. The clean image `493d0a1` (boot 777, a repeater): −10.5 at 10 dBm, −7.8 at 22; the power is back at 10, with the same settings, key and history. The V4 and V4 R8 builds,
+> `tools/mesh_sim`, the screen preview and the app's tests pass. **Not checked:** the V4.2 (GC1109) and R8 on hardware, the power with an instrument, heating in long transmissions at 22 dBm, the new caption by eye.
+
 > **0.37.2: presses of the single button are kept while the board is busy** (29 December 2026, a report in issue #12: quick counting threw the user into the menu). A received advert stopped the main
 > loop of the T114 for 0.8–1.9 s (its signature is checked) and the button was not read meanwhile. **Checked** with a temporary build that presses the button's pin itself:
 > T114 with the loop busy for 1.9 s: 0.37.1 counted 0 of 8 presses, 0.37.2 counted 8 of 8 and 12 of 12, and 11 of 12 while signing an advert (40 ms pauses); a hold is recognised. V4: 8 of 8, 12 of 12.
